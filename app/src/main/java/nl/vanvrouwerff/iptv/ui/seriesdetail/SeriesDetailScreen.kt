@@ -79,7 +79,10 @@ fun SeriesDetailScreen(
 
     BackHandler(enabled = true, onBack = onBack)
 
+    var showReport by remember(seriesId) { mutableStateOf(false) }
+    if (showReport) SeriesDiagnostics(seriesId) { showReport = false }
     DetailBody(
+        diagnostics = { showReport = true },
         state = state,
         onSelectSeason = vm::selectSeason,
         onToggleFavorite = vm::toggleFavorite,
@@ -93,6 +96,7 @@ fun SeriesDetailScreen(
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun DetailBody(
+    diagnostics: () -> Unit,
     state: SeriesDetailState,
     onSelectSeason: (Int) -> Unit,
     onToggleFavorite: () -> Unit,
@@ -143,6 +147,7 @@ private fun DetailBody(
                     modifier = Modifier.padding(start = 8.dp, end = 14.dp, top = 4.dp, bottom = 4.dp),
                 )
             }
+            androidx.compose.material3.Button(onClick = diagnostics) { androidx.compose.material3.Text("Series Diagnostics") }
             nl.vanvrouwerff.iptv.ui.detail.DetailActionButton(
                 icon = if (state.isFavorite) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
                 label = stringResource(R.string.rail_my_list),
@@ -462,3 +467,4 @@ private fun CenterMessage(text: String) {
         )
     }
 }
+

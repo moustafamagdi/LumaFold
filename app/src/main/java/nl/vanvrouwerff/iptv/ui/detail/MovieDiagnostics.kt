@@ -24,9 +24,14 @@ import kotlinx.coroutines.withContext
 
 @Composable
 internal fun MovieDiagnostics(state: MovieDetailState, retry: () -> Unit, close: () -> Unit) {
+    ProviderDiagnostics("Movie", "get_vod_info", state.report, state.reportStatus, retry, close)
+}
+
+@Composable
+internal fun ProviderDiagnostics(kind: String, endpoint: String, json: String?, status: String, retry: () -> Unit, close: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val json = state.report
+    val title = "$kind Diagnostics"
     var feedback by remember(json) { mutableStateOf("") }
     val pending = remember { mutableStateOf<String?>(null) }
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -45,7 +50,7 @@ internal fun MovieDiagnostics(state: MovieDetailState, retry: () -> Unit, close:
                 Button(enabled = json != null, onClick = {
                     if (json == null) return@Button
                     val copied = json.length < 350000 && runCatching {
-                        val clip = ClipData.newPlainText("Movie Diagnostics", json)
+                        val clip = ClipData.newPlainText(title, json)
                         clip.description.extras = PersistableBundle().apply {
                             putBoolean("android.content.extra.IS_SENSITIVE", true)
                         }
@@ -55,17 +60,21 @@ internal fun MovieDiagnostics(state: MovieDetailState, retry: () -> Unit, close:
                 }) { Text("Copy JSON") }
                 OutlinedButton(enabled = json != null, onClick = {
                     pending.value = json
-                    runCatching { save.launch("movie-diagnostics.json") }.onFailure { feedback = "File picker unavailable" }
+                    runCatching { save.launch("${kind.lowercase()}-diagnostics.json") }.onFailure { feedback = "File picker unavailable" }
                 }) { Text("Save JSON", color = Color.White) }
                 TextButton(onClick = retry) { Text("Refresh", color = Color.White) }
                 TextButton(onClick = close) { Text("Close", color = Color.White) }
             }
-            Text("Movie Diagnostics   /   Xtream · get_vod_info", color = Color(0xFF68E2C0), fontSize = 17.sp)
+            Text("$title   /   Xtream · $endpoint", color = Color(0xFF68E2C0), fontSize = 17.sp)
             Text(feedback.ifEmpty { "Credentials and links are masked. Review before sharing." }, color = Color.LightGray, fontSize = 13.sp)
             key(json) {
-                Text(json ?: state.reportStatus, color = Color.White, fontFamily = FontFamily.Monospace, fontSize = 14.sp,
+                val preview = remember(json, status) {
+                    if (json != null && json.length > 24000) json.take(24000) + "\n… Preview only. Save JSON for the full response." else json ?: status
+                }
+                Text(preview, color = Color.White, fontFamily = FontFamily.Monospace, fontSize = 14.sp,
                     modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).focusable().padding(6.dp))
             }
         }
     }
 }
+

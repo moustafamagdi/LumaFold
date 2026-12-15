@@ -1,5 +1,11 @@
 # LumaFold • Android prototype • 15 December 2026
 
+## Series Diagnostics
+
+Series → Watch → Series Diagnostics. This requests get_series_info directly from the configured provider and masks sensitive fields before display. Copy JSON copies the report. Use Save JSON for large responses. The displayed preview is capped at 24,000 characters. Review before sending. No scene warning API is connected.
+
+[Series details](SeriesDetails6.png) · [Synthetic response](SeriesReport6.png) · [Episode and copy confirmation](Episode6.png)
+
 ## Movie Diagnostics
 
 Open Movies, select More info on a movie, then Movie Diagnostics. Copy JSON copies the masked response. Save JSON exports it through the Android file picker. Refresh requests details again. Review before sharing. No automatic upload.
@@ -28,9 +34,9 @@ Tap Family or press remote Menu. Mark start, resume, then mark end and edit. Cho
 
 ## Build and evidence
 
-JDK 17, SDK platform and Build Tools 36, Gradle 8.11.1, AGP 8.9.1. Set ANDROID_HOME and JAVA_HOME. On Windows run `gradlew.bat :app:assembleDebug :app:testDebugUnitTest`. Output app/build/outputs/apk/debug/app-debug.apk. Network needed for uncached build dependencies. Local Gradle 8.11.1 used here. APK v2 verified. SHA256 1BAF986D4DCAF7A8E78D8555CF92077DAFB0B566630758B8E30E0A0A518F8FFE.
+JDK 17, SDK platform and Build Tools 36, Gradle 8.11.1, AGP 8.9.1. Set ANDROID_HOME and JAVA_HOME. On Windows run `gradlew.bat :app:assembleDebug :app:testDebugUnitTest`. Output app/build/outputs/apk/debug/app-debug.apk. Network needed for uncached build dependencies. Local Gradle 8.11.1 used here. APK v2 verified. SHA256 DBBB8F1A624B68354C5FCFCBC314F2A32C974E678F1B11F025B0E44B29518A56.
 
-92 JVM tests passed, including seven new SceneTest methods for timing, fallback, effects, merging, missing ends and 10,000 M3U items. See tests.csv and build-result.txt. Android 36 x86_64 handheld emulator cold launch, lab playback, Menu key, interval save at 20629–25629 ms, force-stop and D-pad Down/Center relaunch with four rows observed. PNGs document these steps. Skip.png shows 10.333 s and one action, Mask.png black, Restored.png 20.400 s. No audio output on emulator. Exact frame leakage and volume restoration need physical measurement.
+93 JVM tests passed, including seven new SceneTest methods for timing, fallback, effects, merging, missing ends and 10,000 M3U items. See tests.csv and build-result.txt. Android 36 x86_64 handheld emulator cold launch, lab playback, Menu key, interval save at 20629–25629 ms, force-stop and D-pad Down/Center relaunch with four rows observed. PNGs document these steps. Skip.png shows 10.333 s and one action, Mask.png black, Restored.png 20.400 s. No audio output on emulator. Exact frame leakage and volume restoration need physical measurement.
 
 ## Design and JSON v1
 
@@ -46,6 +52,7 @@ Export and import from Family via system picker. UTF-8 JSON array for the curren
 4. Add versioned provider records, overrides, offline subtitle dictionaries, permitted API adapters with timeout, deduplication, 429 backoff and expiration. Repeat benchmark with authorized data. No paid services or infrastructure provisioned.
 
 Upstream README and docs describe the original project. This file takes precedence for this fork.
+
 
 
 

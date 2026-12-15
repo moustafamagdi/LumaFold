@@ -62,6 +62,16 @@ interface XtreamApi {
         @Query("action") action: String = "get_series_info",
     ): XtreamSeriesInfoResponse
 
+    // Preserve unknown fields that are absent from the typed episode cache.
+    @retrofit2.http.Headers("Cache-Control: no-store, no-cache")
+    @GET("player_api.php")
+    suspend fun seriesReport(
+        @Query("username") username: String,
+        @Query("password") password: String,
+        @Query("series_id") seriesId: String,
+        @Query("action") action: String = "get_series_info",
+    ): kotlinx.serialization.json.JsonElement
+
     // Single-movie info: plot, cast, rating, duration. Small response.
     @GET("player_api.php")
     suspend fun getVodInfo(
@@ -80,4 +90,5 @@ interface XtreamApi {
         @Query("password") password: String,
     ): ResponseBody
 }
+
 
