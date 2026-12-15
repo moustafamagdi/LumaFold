@@ -1,0 +1,140 @@
+package nl.vanvrouwerff.iptv.player
+import android.app.*
+import android.view.*
+import android.widget.*
+import androidx.media3.common.*
+import androidx.media3.exoplayer.ExoPlayer
+import org.json.JSONArray
+
+@androidx.media3.common.util.UnstableApi
+class Family(val a:Activity):Player.Listener{
+ val prefs=a.getSharedPreferences("family",0)
+ val ar=java.util.Locale.getDefault().language=="ar"
+ fun t(en:String,arabic:String)=if(ar)arabic else en
+ val actions=t("Skip|Mute|Hide|Hide + mute|Warn","تخطي|كتم|إخفاء|إخفاء وكتم|تحذير").split("|")
+ val cats=t("Nudity|Sex|Intimacy|Dialogue|Violence|Gore|Disturbing|Sexual violence|Profanity|Drugs|Alcohol|Smoking|Horror|Other","عري|جنس|حميمية|حوار|عنف|دماء|مزعج|عنف جنسي|ألفاظ|مخدرات|كحول|تدخين|رعب|أخرى").split("|")
+ val cover=View(a).apply{setBackgroundColor(0xff000000.toInt());visibility=8}
+ val button=Button(a).apply{isAllCaps=false;setTextColor(-1);textSize=14f;setOnClickListener{menu()};onFocusChangeListener=View.OnFocusChangeListener{_,focus->setBackgroundColor(if(focus)0xff495ece.toInt() else 0xbb101a30.toInt())};setBackgroundColor(0xbb101a30.toInt())}
+ val bar=object:View(a){
+ override fun onDraw(c:android.graphics.Canvas){
+ val d=p?.duration?:return
+ if(d<=0)return
+ val paint=android.graphics.Paint()
+ for(s in rows){
+ paint.color=if(s.action==0)0xffffab53.toInt() else 0xff54eac3.toInt()
+ val x=(s.start+offset)*width.toFloat()/d
+ c.drawRect(x,0f,maxOf(x+4,(s.end+offset)*width.toFloat()/d),height.toFloat(),paint)
+ }
+ }
+ }
+ init{
+ a.addContentView(cover,FrameLayout.LayoutParams(-1,-1))
+ a.addContentView(bar,FrameLayout.LayoutParams(-1,7,Gravity.BOTTOM))
+ a.addContentView(button,FrameLayout.LayoutParams(-2,-2,Gravity.TOP or Gravity.END))
+ }
+ var p:ExoPlayer?=null
+ var key=""
+ var rows=listOf<Scene>()
+ var volume:Float?=null
+ var enabled=true
+ var mark=-1L
+ var offset=0L
+ var pad=0L
+ var last=-1L
+ var count=0
+ var active=false
+ val loop=object:Runnable{override fun run(){tick();if(p!=null)button.postDelayed(this,90)}}
+ fun stop(){
+ button.removeCallbacks(loop);p?.removeListener(this);restore();p=null
+ }
+ fun bind(player:ExoPlayer,url:String){
+ stop();p=player;key=java.util.UUID.nameUUIDFromBytes(url.toByteArray()).toString()
+ mark=-1;last=-1;count=0;active=false
+ offset=prefs.getLong(key+"o",0);pad=prefs.getLong("pad",0)
+ rows=decode(prefs.getString(key,if(url=="asset:///lab.mp4") """[[5000,10000,0,"Demo",3,40000],[14000,19000,3,"Demo",3,40000],[24000,28000,1,"Demo",3,40000]]""" else "[]")!!)
+ if(url=="asset:///lab.mp4" && !prefs.contains(key))save(rows)
+ player.addListener(this);bar.invalidate();button.post(loop)
+ }
+ fun decode(raw:String):List<Scene>{
+ val arr=JSONArray(raw);require(arr.length()<=2000)
+ return List(arr.length()){i->val r=arr.getJSONArray(i)
+ Scene(r.getLong(0),r.getLong(1),r.getInt(2),r.getString(3),r.getInt(4),r.getLong(5)).also{
+ require(it.start in 0..86400000L && it.end in 0..86400000L && it.action in 0..4 && it.category.length<=60 && it.duration in 0..86400000L && it.severity in 1..5)
+ }}
+ }
+ fun save(list:List<Scene>){
+ rows=list.sortedBy{it.start}
+ prefs.edit().putString(key,JSONArray(rows.map{listOf(it.start,it.end,it.action,it.category,it.severity,it.duration)}).toString()).apply()
+ bar.invalidate();last=-1;tick()
+ }
+ fun restore(){volume?.let{p?.volume=it};volume=null;cover.visibility=8}
+ override fun onEvents(player:Player,events:Player.Events){tick();bar.invalidate()}
+ override fun onPositionDiscontinuity(oldPosition:Player.PositionInfo,newPosition:Player.PositionInfo,reason:Int){
+ if(reason==Player.DISCONTINUITY_REASON_SEEK && newPosition.positionMs<last-1000 && oldPosition.positionMs>=last)last=-1
+ tick()
+ }
+ fun tick(){
+ val q=p?:return
+ val pos=q.currentPosition
+ val e=if(enabled)evaluate(rows,pos,q.duration,offset,pad,q.isCurrentMediaItemSeekable && !q.isCurrentMediaItemLive) else Effect()
+ val hit=e.mute||e.cover||e.seek>pos
+ if(hit&&!active)count++
+ active=hit
+ cover.visibility=if(e.cover||e.seek>pos)0 else 8
+ if(e.mute||e.seek>pos){if(volume==null)volume=q.volume;q.volume=0f}
+ else{volume?.let{q.volume=it};volume=null}
+ val label=(if(enabled)t("Family","العائلة") else t("Off","متوقف"))+"  •  "+(if(rows.isEmpty())t("No data","لا بيانات") else t("Partial","جزئي")+" $count/${rows.size}")+"  "+e.warning
+ if(button.text.toString()!=label)button.text=label
+ if(e.seek>pos && last!=e.seek){last=e.seek;q.seekTo(last)}
+ }
+ fun menu(){
+ val q=p?:return
+ val now=q.currentPosition
+ val resume=q.playWhenReady
+ q.pause()
+ val choices=listOf(if(enabled)t("Disable filters","تعطيل") else t("Enable filters","تفعيل"),t("Mark start","تحديد البداية"),t("Mark end & edit","تحديد النهاية وتحرير"),t("Add interval","إضافة فترة"),t("Offset / padding","الإزاحة والهامش"),t("Export JSON","تصدير"),t("Import JSON","استيراد"))+rows.map{"${it.start} – ${it.end}  ${it.category} • ${actions[it.action]}"}
+ AlertDialog.Builder(a).setTitle("$now ms   /   "+t("Partial only","تغطية جزئية")+"   •   $mark").setItems(choices.toTypedArray()){_,i->
+ when(i){
+ 0->{enabled=!enabled;tick()}
+ 1->mark=now
+ 2,3->edit(-1,Scene(if(i==2&&mark>=0)mark else now,if(i==2)now else now+5000,0,cats.last(),3,q.duration.coerceAtLeast(0)))
+ 4->settings()
+ 5,6->(a as PlayerActivity).file(i,key)
+ else->edit(i-7,rows[i-7])
+ }
+ if(i<2&&resume)q.play()
+ }.setOnCancelListener{if(resume)q.play()}.show()
+ }
+ fun field(box:LinearLayout,title:String,n:Long):EditText{
+ box.addView(TextView(a).apply{text=title})
+ return EditText(a).apply{inputType=4098;setText(n.toString());box.addView(this)}
+ }
+ fun settings(){
+ val box=LinearLayout(a).apply{orientation=1}
+ val o=field(box,t("Title offset ±ms","الإزاحة"),offset)
+ val b=field(box,t("Global padding ms","الهامش"),pad)
+ AlertDialog.Builder(a).setView(ScrollView(a).apply{addView(box)}).setPositiveButton("OK"){_,_->
+ offset=(o.text.toString().toLongOrNull()?:0L).coerceIn(-600000,600000)
+ pad=(b.text.toString().toLongOrNull()?:0L).coerceIn(0,5000)
+ prefs.edit().putLong(key+"o",offset).putLong("pad",pad).apply();bar.invalidate();tick()
+ }.show()
+ }
+ fun edit(i:Int,s:Scene){
+ val box=LinearLayout(a).apply{orientation=1;setPadding(24,4,24,4)}
+ fun spin(items:List<String>,index:Int)=Spinner(a).apply{adapter=ArrayAdapter(a,android.R.layout.simple_spinner_dropdown_item,items);setSelection(index.coerceAtLeast(0));box.addView(this)}
+ val act=spin(actions,s.action)
+ val cat=spin(cats,cats.indexOf(s.category))
+ val sev=spin((1..5).map{t("Severity ","الشدة ")+it},s.severity-1)
+ val start=field(box,t("Start ms","البداية"),s.start)
+ val end=field(box,t("End ms","النهاية"),s.end)
+ val dlg=AlertDialog.Builder(a).setView(ScrollView(a).apply{addView(box)}).setPositiveButton(t("Save","حفظ")){_,_->
+ val x=start.text.toString().toLongOrNull()?:-1
+ val y=end.text.toString().toLongOrNull()?:-1
+ if(x in 0..86400000L && y in (x+1)..86400000L){
+ save(rows.filterIndexed{k,_->k!=i}+Scene(x,y,act.selectedItemPosition,cat.selectedItem.toString(),sev.selectedItemPosition+1,p!!.duration.coerceAtLeast(0)));mark=-1
+ }else Toast.makeText(a,"Invalid interval",0).show()
+ }.setNeutralButton(t("Preview","معاينة")){_,_->p?.seekTo((s.start+offset-pad-2000).coerceAtLeast(0));p?.play()}
+ if(i>=0)dlg.setNegativeButton(t("Delete","حذف")){_,_->save(rows.filterIndexed{k,_->k!=i})}
+ dlg.show()
+ }
+}

@@ -1,0 +1,49 @@
+# LumaFold
+
+Native Android IPTV player with a local scene editor and family filtering.
+
+**[Download the Android test build](https://github.com/moustafamagdi/LumaFold/releases/tag/v0.1.0-alpha.1)** · [Build and install](STATUS.md) · [Research](Research.md) · [Test results](tests.csv) · [License](LICENSE)
+
+> This prototype has partial filtering coverage. Use synthetic or disposable test sources only. Provider passwords are stored without Keystore encryption.
+
+![LumaFold home](Home.png)
+
+## Scene editor
+
+![Edit a scene](Interval.png)
+
+## Project files
+
+- [Foundation comparison](candidates.csv) and [repository activity](activity.txt)
+- [Benchmark script](Benchmark.ps1) and [empty-catalog baseline](baseline.csv)
+- [Build log](build-result.txt) and [upstream documentation](UPSTREAM.md)
+
+
+## Start here
+
+Use a test device with Android 10 or newer. Run `adb install -r LumaFold.apk` or sideload the APK. One debug-signed build declares handheld and Leanback launchers. Select Scene lab. This generated 40-second pattern contains a tone. Expect a jump from 5 to 10 seconds, black and mute from 14 to 19, then mute from 24 to 28. No external account needed. Partial coverage never guarantees safety.
+
+Tap Family or press remote Menu. Mark start, resume, then mark end and edit. Choose action, category and severity. Save, then resume with the player controls. Select a saved row to edit, preview from two seconds before its saved boundary or delete. Disable filters for unobstructed preview. Offset applies to one exact URL, padding to both ends globally. Off lasts within the player activity. The counter counts consecutive groups of actions. Orange bars indicate skips and mint covers all other actions. The title library is in Dutch. Entry and most editor controls have English and Arabic labels. Direct file playback uses Android's document picker. Local M3U lists accept HTTPS entries only, up to 50,000 lines. Use the library for remote playlists and Xtream.
+
+**Test data only.** The upstream SettingsStore writes XT_PASS as ordinary DataStore text. Stream URLs can also contain secrets in Room and caches. Cleartext traffic and upstream LAN setup remain possible. Do not enter private credentials, enable phone setup on untrusted networks or open unknown lists. No backup, added analytics or external filter uploads. OkHttp basic logging switched off. Other logging, redirects, server metadata, remote posters, trailers, dependency vulnerabilities and database tampering need review. Debug builds are inspectable. No production signing key supplied.
+
+## Build and evidence
+
+JDK 17, SDK platform and Build Tools 36, Gradle 8.11.1, AGP 8.9.1. Set ANDROID_HOME and JAVA_HOME. On Windows run `gradlew.bat :app:assembleDebug :app:testDebugUnitTest`. Output app/build/outputs/apk/debug/app-debug.apk. Network needed for uncached build dependencies. Local Gradle 8.11.1 used here. APK v2 verified. SHA256 52D1C7C0EA257FA8E4E9DC24C801D8645900D3C847FC33BB3FAA0F592625AC1C.
+
+84 JVM tests passed, including seven new SceneTest methods for timing, fallback, effects, merging, missing ends and 10,000 M3U items. See tests.csv and build-result.txt. Android 36 x86_64 handheld emulator cold launch, lab playback, Menu key, interval save at 20629–25629 ms, force-stop and D-pad Down/Center relaunch with four rows observed. PNGs document these steps. Skip.png shows 10.333 s and one action, Mask.png black, Restored.png 20.400 s. No audio output on emulator. Exact frame leakage and volume restoration need physical measurement.
+
+## Design and JSON v1
+
+Kotlin Entry launches the upstream PlayerActivity using its ad hoc channel interface. Family binds to each URL after Media3 preparation. Listener events, discontinuities and a 90 ms main-thread check drive pure Scenes.kt evaluation. Events can arrive late. A seek target latch suppresses retries. Unsupported skip falls back to cover and mute. Unknown duration, missing end, more than 2 s duration difference or over 180 s padded interval gives warning only. Duration is a coarse check. A reused URL with a similar runtime can select the wrong cut. Rotating URLs lose matches. Avoid live timestamp reuse. No automatic title resolver. App-private preferences store edits under a deterministic URL UUID. There is no general remote provider registry yet.
+
+Export and import from Family via system picker. UTF-8 JSON array for the current title only. Example `[[5000,10000,0,"Other",3,40000]]`. Each row in order contains start inclusive ms, end exclusive ms (0 for unknown), action index (0 skip, 1 mute, 2 hide, 3 both, 4 warn), category text up to 60 characters, severity 1–5, reference duration ms (0 unknown). Times 0–86400000. Import up to 2000 rows and 512000 characters. Confirm matching title, episode and edition before replacing all rows. Export before replacing. Offset, padding, IDs and provenance are absent. Only use your own or permitted data. Severity is descriptive. Category labels can change when editing after a locale switch.
+
+## Roadmap and outstanding acceptance tests
+
+1. Encrypt credentials and credential-bearing URLs using Android Keystore, restrict LAN setup and HTTP, audit logs and dependencies. Test disposable provider login, XMLTV, favorites, series transitions, history, seeking, track changes and catch-up. Library code inherited, no real provider verified.
+2. Test Android TV and Google TV remotes including devices without Menu, RTL, low RAM, speed, stalled seeks, background recovery, rapid switching, volume and mask restoration, file picker and JSON round trips. Add scheduled Media3 messages and stronger live/version guards. Test malformed imports and loss of storage.
+3. Add PIN, strict mode, profile/category rules, ask before skip, full translation, coverage details before playback, original library artwork throughout and manual media matching.
+4. Add versioned provider records, overrides, offline subtitle dictionaries, permitted API adapters with timeout, deduplication, 429 backoff and expiration. Repeat benchmark with authorized data. No paid services or infrastructure provisioned.
+
+Upstream README and docs describe the original project. This file takes precedence for this fork.

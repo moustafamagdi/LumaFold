@@ -1,0 +1,23 @@
+oxyroid/M3UAndroid issues  Is a new release planned? https://github.com/oxyroid/M3UAndroid/issues/425
+oxyroid/M3UAndroid issues  Update baseline profiles https://github.com/oxyroid/M3UAndroid/pull/424
+oxyroid/M3UAndroid issues  [Feature] Add global and section-specific search https://github.com/oxyroid/M3UAndroid/issues/421
+meliherenn/IdealPlayer releases libvlc-3.7.2-idealplayer-remediation.8  https://github.com/meliherenn/IdealPlayer/releases/tag/libvlc-3.7.2-idealplayer-remediation.8
+meliherenn/IdealPlayer releases v1.2.5  https://github.com/meliherenn/IdealPlayer/releases/tag/v1.2.5
+kherio/MyIPTV releases v1.0.2  https://github.com/kherio/MyIPTV/releases/tag/v1.0.2
+kherio/MyIPTV releases v1.0.1  https://github.com/kherio/MyIPTV/releases/tag/v1.0.1
+kherio/MyIPTV releases v1.0.0  https://github.com/kherio/MyIPTV/releases/tag/v1.0.0
+oxyroid/M3UAndroid releases v1.15.0  https://github.com/oxyroid/M3UAndroid/releases/tag/v1.15.0
+oxyroid/M3UAndroid releases tv-1.0.0  https://github.com/oxyroid/M3UAndroid/releases/tag/tv-1.0.0
+oxyroid/M3UAndroid releases v1.14.1  https://github.com/oxyroid/M3UAndroid/releases/tag/v1.14.1
+yallapps/yalltv issues  Release through the shared workflow (android-gradle@v1) https://github.com/yallapps/yalltv/pull/14
+Davidona/StreamVault-IPTV issues  problem with the playlist https://github.com/Davidona/StreamVault-IPTV/issues/406
+yallapps/yalltv issues  build(deps): Bump okhttp from 4.12.0 to 5.5.1 https://github.com/yallapps/yalltv/pull/13
+Davidona/StreamVault-IPTV issues  feat(network): add universal Private DNS detection and DoT/DoH routing https://github.com/Davidona/StreamVault-IPTV/pull/405
+yallapps/yalltv issues  build(deps): Bump actions/create-github-app-token from 3.3.0 to 3.4.0 https://github.com/yallapps/yalltv/pull/12
+Davidona/StreamVault-IPTV issues  Provider setup, Settings, Stremio, Downloads and Plugins https://github.com/Davidona/StreamVault-IPTV/pull/404
+Davidona/StreamVault-IPTV releases v1.2.8  https://github.com/Davidona/StreamVault-IPTV/releases/tag/v1.2.8
+Davidona/StreamVault-IPTV releases v1.2.8-beta.000109.01  https://github.com/Davidona/StreamVault-IPTV/releases/tag/v1.2.8-beta.000109.01
+Davidona/StreamVault-IPTV releases v1.2.7-beta.000108.01  https://github.com/Davidona/StreamVault-IPTV/releases/tag/v1.2.7-beta.000108.01
+yallapps/yalltv releases v0.6.0-rc4  https://github.com/yallapps/yalltv/releases/tag/v0.6.0-rc4
+yallapps/yalltv releases v0.6.0-rc3  https://github.com/yallapps/yalltv/releases/tag/v0.6.0-rc3
+yallapps/yalltv releases v0.6.0-rc2  https://github.com/yallapps/yalltv/releases/tag/v0.6.0-rc2
