@@ -44,9 +44,9 @@ object SourceTester {
         } catch (e: SocketTimeoutException) {
             SourceTestResult.Failed(SourceTestResult.Reason.Timeout, e.message)
         } catch (e: IOException) {
-            SourceTestResult.Failed(SourceTestResult.Reason.Other, e.message)
+            SourceTestResult.Failed(SourceTestResult.Reason.Other, "Unable to read provider response")
         } catch (e: IllegalArgumentException) {
-            SourceTestResult.Failed(SourceTestResult.Reason.Other, e.message)
+            SourceTestResult.Failed(SourceTestResult.Reason.Other, "Unable to read provider response")
         }
     }
 
@@ -77,15 +77,19 @@ object SourceTester {
             }.getOrNull()
             if (auth != "1") return SourceTestResult.Failed(SourceTestResult.Reason.BadLogin)
         }
+        var failedCode = 0
         fun count(action: String, marker: String): Int =
             client.newCall(Request.Builder().url(apiUrl(source, action)).build()).execute().use { r ->
-                if (!r.isSuccessful) 0 else r.body?.byteStream()?.let { countOccurrences(it, marker) } ?: 0
+                if (!r.isSuccessful) { failedCode = r.code; 0 } else r.body?.byteStream()?.let { countOccurrences(it, marker) } ?: 0
             }
-        return SourceTestResult.Ok(
+        val result = SourceTestResult.Ok(
             live = count("get_live_streams", "\"stream_id\""),
             movies = count("get_vod_streams", "\"stream_id\""),
             series = count("get_series", "\"series_id\""),
         )
+        if (failedCode != 0 && result.live == 0 && result.movies == 0 && result.series == 0)
+            return SourceTestResult.Failed(SourceTestResult.Reason.HttpError, "HTTP $failedCode loading lists. Check server URL and port.")
+        return result
     }
 
     private fun testM3u(source: SourceConfig.M3u): SourceTestResult {
@@ -131,3 +135,4 @@ object SourceTester {
         return count
     }
 }
+

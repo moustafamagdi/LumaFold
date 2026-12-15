@@ -289,6 +289,11 @@ private fun SourceSection(
             )
             OutlinedTextField(
                 value = state.password,
+                trailingIcon = {
+                    if (state.password.isNotEmpty()) androidx.compose.material3.TextButton(onClick = { vm.setPassword("") }) {
+                        androidx.compose.material3.Text("Clear", color = Color.White)
+                    }
+                },
                 onValueChange = vm::setPassword,
                 label = { androidx.compose.material3.Text(stringResource(R.string.settings_xtream_pass)) },
                 singleLine = true,
@@ -504,3 +509,4 @@ private fun languageLabel(code: String): String = when (code) {
     else -> java.util.Locale(code).getDisplayLanguage(java.util.Locale.US)
         .replaceFirstChar { it.uppercase() }
 }
+

@@ -2597,8 +2597,8 @@ private fun EmptyState(onOpenSettings: () -> Unit, onRetry: () -> Unit) {
             modifier = Modifier.padding(top = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Button(onClick = onRetry) { Text(stringResource(R.string.channels_refresh)) }
-            Button(onClick = onOpenSettings) { Text(stringResource(R.string.channels_open_settings)) }
+            androidx.compose.material3.Button(onClick = onRetry) { Text(stringResource(R.string.channels_refresh)) }
+            androidx.compose.material3.Button(onClick = onOpenSettings) { Text(stringResource(R.string.channels_open_settings)) }
         }
     }
 }
@@ -2626,8 +2626,8 @@ private fun ErrorState(message: String, onRetry: () -> Unit, onOpenSettings: () 
             modifier = Modifier.padding(top = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Button(onClick = onRetry) { Text(stringResource(R.string.error_retry)) }
-            Button(onClick = onOpenSettings) { Text(stringResource(R.string.channels_open_settings)) }
+            androidx.compose.material3.Button(onClick = onRetry) { Text(stringResource(R.string.error_retry)) }
+            androidx.compose.material3.Button(onClick = onOpenSettings) { Text(stringResource(R.string.channels_open_settings)) }
         }
     }
 }
@@ -2979,3 +2979,4 @@ private fun importProgressLabel(progress: nl.vanvrouwerff.iptv.data.repo.ImportP
         nl.vanvrouwerff.iptv.data.repo.ImportProgress.Stage.Saving -> stringResource(R.string.import_saving, count)
     }
 }
+

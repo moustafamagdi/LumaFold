@@ -129,9 +129,9 @@ class SettingsViewModel : ViewModel() {
 
     fun setType(type: SourceType) { _state.update { it.copy(type = type, validationError = null, testResult = null) } }
     fun setM3uUrl(v: String) { _state.update { it.copy(m3uUrl = v, validationError = null) } }
-    fun setHost(v: String) { _state.update { it.copy(host = v, validationError = null) } }
-    fun setUsername(v: String) { _state.update { it.copy(username = v, validationError = null) } }
-    fun setPassword(v: String) { _state.update { it.copy(password = v, validationError = null) } }
+    fun setHost(v: String) { _state.update { it.copy(host = v, validationError = null, testResult = null) } }
+    fun setUsername(v: String) { _state.update { it.copy(username = v, validationError = null, testResult = null) } }
+    fun setPassword(v: String) { _state.update { it.copy(password = v, validationError = null, testResult = null) } }
     fun setCategoryFilter(v: String) { _state.update { it.copy(categoryFilter = v) } }
 
     /** Validated source from the form fields, or null after setting a validation error. */
@@ -143,7 +143,7 @@ class SettingsViewModel : ViewModel() {
                 SourceConfig.M3u(url)
             }
             SourceType.Xtream -> {
-                val host = normaliseUrl(s.host) ?: run { fail(R.string.settings_invalid_host); return null }
+                val host = normaliseUrl(s.host)?.let { nl.vanvrouwerff.iptv.data.settings.xtreamHost(it) } ?: run { fail(R.string.settings_invalid_host); return null }
                 if (s.username.isBlank()) { fail(R.string.settings_invalid_user); return null }
                 SourceConfig.Xtream(host.trimEnd('/'), s.username.trim(), s.password)
             }
@@ -255,3 +255,5 @@ class SettingsViewModel : ViewModel() {
         }
     }
 }
+
+

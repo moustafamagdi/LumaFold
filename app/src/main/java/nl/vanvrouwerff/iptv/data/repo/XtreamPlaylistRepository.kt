@@ -57,14 +57,24 @@ class XtreamPlaylistRepository(
         // parallelising means those bodies sit in memory at the same time and blow the heap.
         // Live is the backbone; VOD and series are best-effort.
         // All of it runs on IO so streaming reads (which touch the socket) don't hit the main thread.
-        val liveCats = api.getLiveCategories(username, password)
-        val liveStreams = api.getLiveStreams(username, password)
+        suspend fun <T> categories(load: suspend () -> List<T>): List<T> = try {
+            load()
+        } catch (e: retrofit2.HttpException) {
+            if (e.code() !in listOf(404,405,501)) throw e
+            emptyList()
+        }
+        val liveCats = categories { api.getLiveCategories(username, password) }
+        val liveStreams = try { api.getLiveStreams(username, password) }
+        catch (e: retrofit2.HttpException) {
+            if (e.code() != 404) throw e
+            emptyList()
+        }
         val live = mapLive(liveCats, liveStreams)
         Log.i(TAG, "Live: ${live.size} channels kept, ${liveCats.size} categories")
         onProgress(ImportProgress(ImportProgress.Stage.Live, live.size))
 
         val vod: List<Channel> = runCatching {
-            val cats = api.getVodCategories(username, password)
+            val cats = categories { api.getVodCategories(username, password) }
             val streams = api.getVodStreamsStream(username, password)
                 .useStream { ListSerializer(XtreamVodStream.serializer()).decodeFrom(it) }
             val mapped = mapVod(cats, streams)
@@ -75,7 +85,7 @@ class XtreamPlaylistRepository(
             .getOrElse { emptyList() }
 
         val series: List<Channel> = runCatching {
-            val cats = api.getSeriesCategories(username, password)
+            val cats = categories { api.getSeriesCategories(username, password) }
             val list = api.getSeriesStream(username, password)
                 .useStream { ListSerializer(XtreamSeries.serializer()).decodeFrom(it) }
             val mapped = mapSeries(cats, list)
@@ -86,6 +96,9 @@ class XtreamPlaylistRepository(
             .getOrElse { emptyList() }
 
         val keptChannels = live + vod + series
+        if (keptChannels.isEmpty()) throw java.io.IOException(
+            "No Xtream items returned. Check the server URL, port and subscription in Settings, then test the connection."
+        )
 
         // EPG is best-effort: if the provider has no xmltv endpoint, a decompression
         // hiccup occurs, or parsing fails, we still want live/vod/series to land.
@@ -196,3 +209,4 @@ class XtreamPlaylistRepository(
     private fun JsonElement.asScalarString(): String =
         (this as? JsonPrimitive)?.contentOrNull ?: toString().trim('"')
 }
+

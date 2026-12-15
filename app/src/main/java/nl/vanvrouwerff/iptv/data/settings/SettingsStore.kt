@@ -18,7 +18,7 @@ class SettingsStore(private val context: Context) {
         when (prefs[TYPE]) {
             TYPE_M3U -> prefs[M3U_URL]?.takeIf { it.isNotBlank() }?.let(SourceConfig::M3u)
             TYPE_XTREAM -> {
-                val host = prefs[XT_HOST]?.trim().orEmpty()
+                val host = xtreamHost(prefs[XT_HOST].orEmpty()).orEmpty()
                 val user = prefs[XT_USER].orEmpty()
                 val pass = prefs[SEALED_PASS]?.let { runCatching { Secret.open(it) }.getOrNull() ?: return@map null } ?: prefs[XT_PASS].orEmpty()
                 if (host.isNotBlank() && user.isNotBlank()) {
@@ -276,3 +276,4 @@ class SettingsStore(private val context: Context) {
         const val DEFAULT_CATEGORY_FILTER = ""
     }
 }
+

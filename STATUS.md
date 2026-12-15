@@ -1,5 +1,9 @@
 # LumaFold • Android prototype • 15 December 2026
 
+## Edit a saved subscription
+
+Choose **Edit subscription** on the launcher, scroll to Password, tap Clear, enter the correct password, test and save. The error screen also supports touchscreen retry and settings. Tested on an Android 36 emulator using a simulated connection failure. Retry produced another request and settings reopened. Missing category endpoints are now optional on HTTP 404, 405 or 501. Provider-specific 404 responses remain unverified.
+
 ## Start here
 
 Use a test device with Android 10 or newer. Run `adb install -r LumaFold.apk` or sideload the APK. One debug-signed build declares handheld and Leanback launchers. Select Scene lab. This generated 40-second pattern contains a tone. Expect a jump from 5 to 10 seconds, black and mute from 14 to 19, then mute from 24 to 28. No external account needed. Partial coverage never guarantees safety.
@@ -10,9 +14,9 @@ Tap Family or press remote Menu. Mark start, resume, then mark end and edit. Cho
 
 ## Build and evidence
 
-JDK 17, SDK platform and Build Tools 36, Gradle 8.11.1, AGP 8.9.1. Set ANDROID_HOME and JAVA_HOME. On Windows run `gradlew.bat :app:assembleDebug :app:testDebugUnitTest`. Output app/build/outputs/apk/debug/app-debug.apk. Network needed for uncached build dependencies. Local Gradle 8.11.1 used here. APK v2 verified. SHA256 CD3BA6E95ECA2D38A5B959A85F367F1B37D1664256E2C1F26B29A85FFDDA28FC.
+JDK 17, SDK platform and Build Tools 36, Gradle 8.11.1, AGP 8.9.1. Set ANDROID_HOME and JAVA_HOME. On Windows run `gradlew.bat :app:assembleDebug :app:testDebugUnitTest`. Output app/build/outputs/apk/debug/app-debug.apk. Network needed for uncached build dependencies. Local Gradle 8.11.1 used here. APK v2 verified. SHA256 63FD291EF2EE91792DCDCA9C0DC9417A3E860630E0D1E203AEA6FDDAFDAA6C54.
 
-84 JVM tests passed, including seven new SceneTest methods for timing, fallback, effects, merging, missing ends and 10,000 M3U items. See tests.csv and build-result.txt. Android 36 x86_64 handheld emulator cold launch, lab playback, Menu key, interval save at 20629–25629 ms, force-stop and D-pad Down/Center relaunch with four rows observed. PNGs document these steps. Skip.png shows 10.333 s and one action, Mask.png black, Restored.png 20.400 s. No audio output on emulator. Exact frame leakage and volume restoration need physical measurement.
+88 JVM tests passed, including seven new SceneTest methods for timing, fallback, effects, merging, missing ends and 10,000 M3U items. See tests.csv and build-result.txt. Android 36 x86_64 handheld emulator cold launch, lab playback, Menu key, interval save at 20629–25629 ms, force-stop and D-pad Down/Center relaunch with four rows observed. PNGs document these steps. Skip.png shows 10.333 s and one action, Mask.png black, Restored.png 20.400 s. No audio output on emulator. Exact frame leakage and volume restoration need physical measurement.
 
 ## Design and JSON v1
 
@@ -28,4 +32,5 @@ Export and import from Family via system picker. UTF-8 JSON array for the curren
 4. Add versioned provider records, overrides, offline subtitle dictionaries, permitted API adapters with timeout, deduplication, 429 backoff and expiration. Repeat benchmark with authorized data. No paid services or infrastructure provisioned.
 
 Upstream README and docs describe the original project. This file takes precedence for this fork.
+
 

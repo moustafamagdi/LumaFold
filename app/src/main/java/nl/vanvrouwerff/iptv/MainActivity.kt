@@ -246,6 +246,15 @@ private fun AppRoot(
     // is activity-scoped so its per-type cache survives this swap; only LazyListState
     // (scroll position) resets on back, which is a fair trade for correctness.
     val setupContext = androidx.compose.ui.platform.LocalContext.current
+    val editProvider = remember { (setupContext as? android.app.Activity)?.intent?.getBooleanExtra("edit_provider",false) == true }
+    var editing by remember { mutableStateOf(editProvider) }
+    LaunchedEffect(editProvider) {
+        if (editProvider) {
+            val protected = app.settings.parentalPin.first().isNotEmpty()
+            backStack.add(if (protected) Route.PinGate(Route.Settings) else Route.Settings)
+            editing = false
+        }
+    }
     val exitSetup = { (setupContext as? android.app.Activity)?.finish() }
     val route: Route = backStack.lastOrNull()
         ?: when {
@@ -258,7 +267,7 @@ private fun AppRoot(
     // than a pop. `targetState = showSplash` keys on a Boolean so Compose only transitions
     // once per state flip, not on every recomposition.
     AnimatedContent(
-        targetState = showSplash,
+        targetState = showSplash || editing,
         transitionSpec = { fadeIn(tween(260)) togetherWith fadeOut(tween(260)) },
         label = "splash-swap",
         modifier = Modifier.fillMaxSize(),
@@ -283,7 +292,11 @@ private fun AppRoot(
                 onReplace = { next ->
                     if (backStack.isNotEmpty()) backStack[backStack.lastIndex] = next else backStack.add(next)
                 },
-                onBack = { if (backStack.isNotEmpty()) backStack.removeAt(backStack.lastIndex) else if (source == null) exitSetup() },
+                onBack = {
+                    if (editProvider && backStack.size == 1) exitSetup()
+                    else if (backStack.isNotEmpty()) backStack.removeAt(backStack.lastIndex)
+                    else if (source == null) exitSetup()
+                },
                 onPlay = onPlay,
                 onPlayEpisode = onPlayEpisode,
                 onPlayDirect = onPlayDirect,
@@ -410,3 +423,4 @@ private fun PinGateScreen(onUnlocked: () -> Unit, onCancel: () -> Unit) {
         onCancel = onCancel,
     )
 }
+
