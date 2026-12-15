@@ -1,0 +1,19 @@
+{
+    "info": {
+        "name": "Test Film",
+        "imdb_id": "tt0123456",
+        "tmdb_id": 98765,
+        "age_rating": "PG",
+        "genre": "Test",
+        "plot": "Example",
+        "custom": [
+            "extra",
+            false
+        ]
+    },
+    "movie_data": {
+        "stream_id": 1,
+        "direct_source": "[redacted]"
+    },
+    "token": "[redacted]"
+}

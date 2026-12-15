@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -165,6 +167,7 @@ fun DetailScaffold(
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.horizontalScroll(rememberScrollState()),
                             content = actions,
                         )
                     }
@@ -244,3 +247,4 @@ fun FocusableTextBlock(text: String, footer: List<String> = emptyList()) {
 
 val DETAIL_HEADER_HEIGHT = 400.dp
 val DETAIL_H_PADDING = 64.dp
+

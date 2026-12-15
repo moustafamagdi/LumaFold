@@ -89,17 +89,24 @@ fun MovieDetailScreen(
             .fillMaxSize()
             .background(IptvPalette.BackgroundDeep),
     ) {
-        val channel = state.channel ?: preview?.takeIf { it.id == channelId }
+        val channel = state.channel?.takeIf { it.id == channelId } ?: preview?.takeIf { it.id == channelId }
         when {
             channel == null && state.loading -> Unit
             channel == null -> CenterMessage(stringResource(R.string.detail_not_found))
-            else -> DetailBody(
+            else -> {
+                val diagnostics = androidx.compose.runtime.remember(channelId) { androidx.compose.runtime.mutableStateOf(false) }
+                if (diagnostics.value && state.channel?.id == channelId) {
+                    MovieDiagnostics(state, vm::refreshReport) { diagnostics.value = false }
+                }
+                DetailBody(
+                diagnostics = { diagnostics.value = true },
                 channel = channel,
                 state = state,
                 onPlay = { resumeMs -> state.channel?.let { onPlay(it, resumeMs) } },
                 onToggleFavorite = vm::toggleFavorite,
                 onPickRelated = onPickRelated,
             )
+            }
         }
     }
 }
@@ -107,6 +114,7 @@ fun MovieDetailScreen(
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun DetailBody(
+    diagnostics: () -> Unit,
     channel: Channel,
     state: MovieDetailState,
     onPlay: (resumeMs: Long) -> Unit,
@@ -155,6 +163,7 @@ private fun DetailBody(
                     modifier = Modifier.padding(start = 8.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
                 )
             }
+            androidx.compose.material3.Button(onClick = diagnostics) { androidx.compose.material3.Text("Movie Diagnostics") }
             if (resumable) {
                 DetailActionButton(
                     icon = Icons.Filled.Replay,
@@ -186,7 +195,7 @@ private fun DetailBody(
         },
     ) {
         val credits = listOfNotNull(
-            state.director?.let { "Regie: $it" },
+            state.director?.let { "Director: $it" },
             state.cast?.let { "Cast: $it" },
         )
         state.plot?.takeIf { it.isNotBlank() }?.let { plot ->
@@ -410,3 +419,5 @@ private fun CenterMessage(text: String) {
         )
     }
 }
+
+

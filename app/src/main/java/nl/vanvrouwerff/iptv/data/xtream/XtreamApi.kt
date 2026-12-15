@@ -69,7 +69,7 @@ interface XtreamApi {
         @Query("password") password: String,
         @Query("vod_id") vodId: String,
         @Query("action") action: String = "get_vod_info",
-    ): XtreamVodInfoResponse
+    ): kotlinx.serialization.json.JsonElement
 
     // XMLTV EPG. Usually gzipped by the server; OkHttp decompresses transparently.
     // Feeds can run 10-50 MB, so always stream.
@@ -80,3 +80,4 @@ interface XtreamApi {
         @Query("password") password: String,
     ): ResponseBody
 }
+

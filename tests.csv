@@ -1,4 +1,5 @@
 "name","tests","errors","failures"
+"MovieReportTest","4","0","0"
 "nl.vanvrouwerff.iptv.data.AdultContentTest","3","0","0"
 "nl.vanvrouwerff.iptv.data.CatchupTest","6","0","0"
 "nl.vanvrouwerff.iptv.data.DisplayNamesTest","15","0","0"

@@ -30,6 +30,8 @@ import nl.vanvrouwerff.iptv.data.tmdb.TmdbMovieDetailsRepository
 import nl.vanvrouwerff.iptv.data.xtream.XtreamApi
 
 data class MovieDetailState(
+    val report: String? = null,
+    val reportStatus: String = "Loading provider data…",
     val loading: Boolean = true,
     val channel: Channel? = null,
     val positionMs: Long = 0L,
@@ -139,18 +141,44 @@ class MovieDetailViewModel : ViewModel() {
         }
     }
 
+    private var retryJob: Job? = null
+
+    fun refreshReport() {
+        val movie = _state.value.channel ?: return
+        if (_state.value.reportStatus.startsWith("Loading")) return
+        retryJob?.cancel()
+        retryJob = loadScope?.launch { fetchVodInfo(movie) }
+    }
+
     private suspend fun fetchVodInfo(channel: Channel) {
-        // VOD info is best-effort: it enriches the screen but the core Play/Resume/Add path
-        // must work without it. Silently drop failures.
-        val config = settings.sourceConfig.first() as? SourceConfig.Xtream ?: return
-        val vodId = channel.id.removePrefix("xt-vod:").ifBlank { return }
+        fun updateReport(message: String, data: String? = null) {
+            if (loadedId == channel.id) _state.update { it.copy(report = data, reportStatus = message) }
+        }
+        val config = settings.sourceConfig.first() as? SourceConfig.Xtream
+        if (config == null || !channel.id.startsWith("xt-vod:")) {
+            updateReport("Only Xtream movies have a get_vod_info response.")
+            return
+        }
+        updateReport("Loading provider data…")
+        val vodId = channel.id.removePrefix("xt-vod:")
         runCatching {
             withContext(Dispatchers.IO) {
                 val api = HttpClient.retrofitFor(config.host).create(XtreamApi::class.java)
-                api.getVodInfo(config.username, config.password, vodId = vodId)
+                val raw = api.getVodInfo(config.username, config.password, vodId = vodId)
+                val report = nl.vanvrouwerff.iptv.data.xtream.MovieReport.render(raw, config.username, config.password)
+                val metadata = runCatching {
+                    HttpClient.json.decodeFromJsonElement(nl.vanvrouwerff.iptv.data.xtream.XtreamVodInfoResponse.serializer(),raw).info
+                }.getOrNull()
+                report to metadata
             }
-        }.onSuccess { raw ->
-            val meta = raw.info ?: return@onSuccess
+        }.onFailure { error ->
+            if (error is kotlinx.coroutines.CancellationException) throw error
+            val reason = if (error is retrofit2.HttpException) "HTTP "+error.code() else "No readable JSON"
+            updateReport("$reason. Check your provider and tap Refresh.")
+        }.onSuccess { (report, parsed) ->
+            if (loadedId != channel.id) return@onSuccess
+            updateReport("Ready",report)
+            val meta = parsed ?: return@onSuccess
             _state.update {
                 it.copy(
                     plot = meta.plot?.takeIf { s -> s.isNotBlank() },
@@ -280,3 +308,4 @@ class MovieDetailViewModel : ViewModel() {
         const val TAG = "MovieDetailVM"
     }
 }
+
