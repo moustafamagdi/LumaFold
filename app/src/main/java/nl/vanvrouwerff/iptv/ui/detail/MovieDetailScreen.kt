@@ -163,6 +163,7 @@ private fun DetailBody(
                     modifier = Modifier.padding(start = 8.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
                 )
             }
+            androidx.compose.material3.Button(onClick = { nl.vanvrouwerff.iptv.showFamilyReport(context, state.report) }) { androidx.compose.material3.Text("Family Report") }
             androidx.compose.material3.Button(onClick = diagnostics) { androidx.compose.material3.Text("Movie Diagnostics") }
             if (resumable) {
                 DetailActionButton(
@@ -419,5 +420,6 @@ private fun CenterMessage(text: String) {
         )
     }
 }
+
 
 

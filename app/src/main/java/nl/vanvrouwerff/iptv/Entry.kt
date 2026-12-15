@@ -6,7 +6,7 @@ import android.widget.*
 import nl.vanvrouwerff.iptv.player.PlayerActivity
 import nl.vanvrouwerff.iptv.data.m3u.M3uParser
 
-class Entry: Activity(){
+class Entry: androidx.activity.ComponentActivity(){
  val ar get()=false
  fun t(a:String,b:String)=if(ar)b else a
  lateinit var box:LinearLayout
@@ -20,6 +20,7 @@ class Entry: Activity(){
  box.addView(TextView(this).apply{text="LumaFold   /   "+t("Family cinema","سينما العائلة");textSize=27f;setTextColor(0xff54eac3.toInt())})
  box.addView(TextView(this).apply{text=t("Partial coverage only. Open Family during playback to mark scenes.","التغطية جزئية. افتح العائلة أثناء العرض لتحديد المشاهد.");textSize=17f;setPadding(0,12,0,18)})
  row("IPTV Library   •   Xtream / M3U"){startActivity(Intent(this,MainActivity::class.java))}
+ row("Family Report   •   Try API"){showFamilyReport(this,demo=true)}
  row("Edit subscription"){startActivity(Intent(this,MainActivity::class.java).putExtra("edit_provider",true))}
  row(t("Scene lab   •   Synthetic video","تجربة المشاهد")){play("asset:///lab.mp4","Lab")}
  row(t("Open video","فتح فيديو")){pick(1)}
@@ -45,4 +46,6 @@ class Entry: Activity(){
  startActivity(Intent(this,PlayerActivity::class.java).putExtra("channel_id",id).putExtra("adhoc_ids",arrayOf(id)).putExtra("adhoc_urls",arrayOf(url)).putExtra("adhoc_names",arrayOf(name)).putExtra("adhoc_type","MOVIE"))
  }
 }
+
+
 
