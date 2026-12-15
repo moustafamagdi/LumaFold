@@ -20,7 +20,7 @@ class SettingsStore(private val context: Context) {
             TYPE_XTREAM -> {
                 val host = prefs[XT_HOST]?.trim().orEmpty()
                 val user = prefs[XT_USER].orEmpty()
-                val pass = prefs[XT_PASS].orEmpty()
+                val pass = prefs[SEALED_PASS]?.let { runCatching { Secret.open(it) }.getOrNull() ?: return@map null } ?: prefs[XT_PASS].orEmpty()
                 if (host.isNotBlank() && user.isNotBlank()) {
                     SourceConfig.Xtream(host, user, pass)
                 } else null
@@ -219,7 +219,7 @@ class SettingsStore(private val context: Context) {
         context.dataStore.edit { prefs ->
             prefs[TYPE] = TYPE_M3U
             prefs[M3U_URL] = url.trim()
-            prefs.remove(XT_HOST); prefs.remove(XT_USER); prefs.remove(XT_PASS)
+            prefs.remove(XT_HOST); prefs.remove(XT_USER); prefs.remove(XT_PASS); prefs.remove(SEALED_PASS)
             prefs.remove(PLAYLIST_ETAG); prefs.remove(PLAYLIST_LAST_MODIFIED)
         }
     }
@@ -229,7 +229,8 @@ class SettingsStore(private val context: Context) {
             prefs[TYPE] = TYPE_XTREAM
             prefs[XT_HOST] = host.trim().trimEnd('/')
             prefs[XT_USER] = username.trim()
-            prefs[XT_PASS] = password
+            prefs[SEALED_PASS] = Secret.seal(password)
+            prefs.remove(XT_PASS)
             prefs.remove(M3U_URL)
             prefs.remove(PLAYLIST_ETAG); prefs.remove(PLAYLIST_LAST_MODIFIED)
         }
@@ -248,6 +249,7 @@ class SettingsStore(private val context: Context) {
         val M3U_URL = stringPreferencesKey("m3u_url")
         val XT_HOST = stringPreferencesKey("xt_host")
         val XT_USER = stringPreferencesKey("xt_user")
+        val SEALED_PASS = stringPreferencesKey("sealed_pass_v1")
         val XT_PASS = stringPreferencesKey("xt_pass")
         val PLAYLIST_ETAG = stringPreferencesKey("playlist_etag")
         val PLAYLIST_LAST_MODIFIED = stringPreferencesKey("playlist_last_modified")
@@ -271,6 +273,6 @@ class SettingsStore(private val context: Context) {
         const val RECENT_SEARCHES_MAX = 6
         const val DEFAULT_PROFILE_ID = "default"
         const val DEFAULT_AUTO_REFRESH_HOUR = 3
-        const val DEFAULT_CATEGORY_FILTER = "NL, UK, US, USA, EN"
+        const val DEFAULT_CATEGORY_FILTER = ""
     }
 }

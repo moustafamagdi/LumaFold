@@ -245,9 +245,11 @@ private fun AppRoot(
     // series/movie cards beneath, randomly opening another detail view. ChannelsViewModel
     // is activity-scoped so its per-type cache survives this swap; only LazyListState
     // (scroll position) resets on back, which is a fair trade for correctness.
+    val setupContext = androidx.compose.ui.platform.LocalContext.current
+    val exitSetup = { (setupContext as? android.app.Activity)?.finish() }
     val route: Route = backStack.lastOrNull()
         ?: when {
-            source == null -> Route.Welcome
+            source == null -> Route.Settings
             profilePickerNeeded == true && !pickerDismissed -> Route.ProfilePicker
             else -> Route.Channels
         }
@@ -281,7 +283,7 @@ private fun AppRoot(
                 onReplace = { next ->
                     if (backStack.isNotEmpty()) backStack[backStack.lastIndex] = next else backStack.add(next)
                 },
-                onBack = { if (backStack.isNotEmpty()) backStack.removeAt(backStack.lastIndex) },
+                onBack = { if (backStack.isNotEmpty()) backStack.removeAt(backStack.lastIndex) else if (source == null) exitSetup() },
                 onPlay = onPlay,
                 onPlayEpisode = onPlayEpisode,
                 onPlayDirect = onPlayDirect,

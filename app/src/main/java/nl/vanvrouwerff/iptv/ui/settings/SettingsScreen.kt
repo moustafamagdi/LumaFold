@@ -68,7 +68,7 @@ fun SettingsScreen(
         Column(
             modifier = Modifier
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 64.dp, vertical = 36.dp),
+                .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(28.dp),
         ) {
             Text(
@@ -122,7 +122,7 @@ fun SettingsScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Button(onClick = { vm.refreshNow() }) {
+                    androidx.compose.material3.Button(onClick = { vm.refreshNow() }) {
                         Text(
                             if (state.refreshing) stringResource(R.string.status_refreshing)
                             else stringResource(R.string.settings_refresh_now),
@@ -159,7 +159,7 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Button(onClick = { vm.bumpAutoRefreshHour(-1) }) {
+                        androidx.compose.material3.Button(onClick = { vm.bumpAutoRefreshHour(-1) }) {
                             Text(stringResource(R.string.settings_auto_refresh_hour_prev))
                         }
                         Text(
@@ -167,7 +167,7 @@ fun SettingsScreen(
                             style = MaterialTheme.typography.titleMedium,
                             color = IptvPalette.TextPrimary,
                         )
-                        Button(onClick = { vm.bumpAutoRefreshHour(1) }) {
+                        androidx.compose.material3.Button(onClick = { vm.bumpAutoRefreshHour(1) }) {
                             Text(stringResource(R.string.settings_auto_refresh_hour_next))
                         }
                     }
@@ -180,7 +180,7 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = IptvPalette.TextSecondary,
                 )
-                Button(onClick = onOpenProfiles) {
+                androidx.compose.material3.Button(onClick = onOpenProfiles) {
                     Text(
                         stringResource(R.string.profiles_manage),
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
@@ -197,7 +197,7 @@ fun SettingsScreen(
                     color = IptvPalette.TextSecondary,
                 )
                 if (state.parentalPinSet) {
-                    Button(onClick = { vm.setParentalPin("") }) {
+                    androidx.compose.material3.Button(onClick = { vm.setParentalPin("") }) {
                         Text(
                             stringResource(R.string.settings_pin_remove),
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
@@ -276,6 +276,7 @@ private fun SourceSection(
                 value = state.host,
                 onValueChange = vm::setHost,
                 label = { androidx.compose.material3.Text(stringResource(R.string.settings_xtream_host)) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 singleLine = true,
                 modifier = Modifier.width(720.dp),
             )
@@ -313,13 +314,13 @@ private fun SourceSection(
     }
 
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Button(onClick = { vm.save(onSaved) }) { Text(stringResource(R.string.settings_save)) }
-        Button(onClick = vm::testConnection) {
+        androidx.compose.material3.Button(onClick = { vm.save(onSaved) }) { Text(stringResource(R.string.settings_save)) }
+        androidx.compose.material3.Button(onClick = vm::testConnection) {
             Text(stringResource(if (state.testing) R.string.settings_testing else R.string.settings_test))
         }
         // Label matches BackHandler above — "Terug" is unambiguous about whether edits are
         // saved (they're not).
-        Button(onClick = onBack) { Text(stringResource(R.string.detail_back)) }
+        androidx.compose.material3.Button(onClick = onBack) { Text(stringResource(R.string.detail_back)) }
         if (state.testing) {
             androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
         }
@@ -327,7 +328,7 @@ private fun SourceSection(
     state.testResult?.let { TestResultLine(it) }
 
     Spacer(Modifier.height(4.dp))
-    PhoneSetupPanel()
+    // No LAN setup listener.
 }
 
 @Composable
@@ -356,7 +357,7 @@ private fun TestResultLine(result: SourceTestResult) {
 }
 
 private fun formatCount(n: Int): String =
-    java.text.NumberFormat.getIntegerInstance(java.util.Locale("nl", "NL")).format(n)
+    java.text.NumberFormat.getIntegerInstance(java.util.Locale.US).format(n)
 
 @Composable
 private fun SettingsSection(title: String, content: @Composable ColumnScope.() -> Unit) {
@@ -472,19 +473,12 @@ private fun ChoiceRow(title: String, value: String, onClick: () -> Unit) {
 private fun SegmentPill(label: String, selected: Boolean, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(999.dp)
-    Surface(
+    androidx.compose.material3.Surface(
         onClick = onClick,
-        shape = ClickableSurfaceDefaults.shape(shape),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (selected) IptvPalette.Accent else IptvPalette.SurfaceLift,
-            contentColor = if (selected) Color.White else IptvPalette.TextSecondary,
-            focusedContainerColor = if (selected) IptvPalette.Accent else FocusStyle.Fill,
-            focusedContentColor = Color.White,
-        ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        modifier = Modifier
-            .onFocusChanged { focused = it.isFocused }
-            .tvFocus(focused, shape, FocusStyle.ChipScale),
+        shape = shape,
+        color = if (selected) IptvPalette.Accent else IptvPalette.SurfaceLift,
+        contentColor = Color.White,
+        modifier = Modifier.onFocusChanged { focused = it.isFocused }.tvFocus(focused, shape, FocusStyle.ChipScale),
     ) {
         Text(
             label,
@@ -507,6 +501,6 @@ private fun aspectLabel(value: String): String = stringResource(
 private fun languageLabel(code: String): String = when (code) {
     "" -> stringResource(R.string.settings_lang_none)
     "off" -> stringResource(R.string.settings_lang_off)
-    else -> java.util.Locale(code).getDisplayLanguage(java.util.Locale("nl", "NL"))
+    else -> java.util.Locale(code).getDisplayLanguage(java.util.Locale.US)
         .replaceFirstChar { it.uppercase() }
 }

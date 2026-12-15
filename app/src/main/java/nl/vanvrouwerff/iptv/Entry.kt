@@ -7,7 +7,7 @@ import nl.vanvrouwerff.iptv.player.PlayerActivity
 import nl.vanvrouwerff.iptv.data.m3u.M3uParser
 
 class Entry: Activity(){
- val ar get()=java.util.Locale.getDefault().language=="ar"
+ val ar get()=false
  fun t(a:String,b:String)=if(ar)b else a
  lateinit var box:LinearLayout
  fun row(label:String, action:()->Unit){
@@ -19,10 +19,10 @@ class Entry: Activity(){
  setContentView(ScrollView(this).apply{addView(box);setBackgroundColor(0xff101a30.toInt())})
  box.addView(TextView(this).apply{text="LumaFold   /   "+t("Family cinema","سينما العائلة");textSize=27f;setTextColor(0xff54eac3.toInt())})
  box.addView(TextView(this).apply{text=t("Partial coverage only. Open Family during playback to mark scenes.","التغطية جزئية. افتح العائلة أثناء العرض لتحديد المشاهد.");textSize=17f;setPadding(0,12,0,18)})
+ row("IPTV Library   •   Xtream / M3U"){startActivity(Intent(this,MainActivity::class.java))}
  row(t("Scene lab   •   Synthetic video","تجربة المشاهد")){play("asset:///lab.mp4","Lab")}
  row(t("Open video","فتح فيديو")){pick(1)}
  row(t("Local M3U playlist","قائمة محلية")){pick(2)}
- row(t("IPTV library   •   Xtream / M3U   (Dutch)","المكتبة بالهولندية")){startActivity(Intent(this,MainActivity::class.java))}
  row(t("HTTPS stream","رابط البث")){val e=EditText(this);AlertDialog.Builder(this).setView(e).setPositiveButton("OK"){_,_->play(e.text.toString(),"Stream")}.show()}
  }
  fun pick(i:Int)=startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).setType(if(i==1)"video/*" else "*/*").addCategory(Intent.CATEGORY_OPENABLE),i)

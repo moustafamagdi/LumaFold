@@ -9,7 +9,7 @@ import org.json.JSONArray
 @androidx.media3.common.util.UnstableApi
 class Family(val a:Activity):Player.Listener{
  val prefs=a.getSharedPreferences("family",0)
- val ar=java.util.Locale.getDefault().language=="ar"
+ val ar=false
  fun t(en:String,arabic:String)=if(ar)arabic else en
  val actions=t("Skip|Mute|Hide|Hide + mute|Warn","تخطي|كتم|إخفاء|إخفاء وكتم|تحذير").split("|")
  val cats=t("Nudity|Sex|Intimacy|Dialogue|Violence|Gore|Disturbing|Sexual violence|Profanity|Drugs|Alcohol|Smoking|Horror|Other","عري|جنس|حميمية|حوار|عنف|دماء|مزعج|عنف جنسي|ألفاظ|مخدرات|كحول|تدخين|رعب|أخرى").split("|")

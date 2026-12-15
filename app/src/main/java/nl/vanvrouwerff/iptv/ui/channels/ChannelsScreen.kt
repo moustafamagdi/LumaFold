@@ -601,7 +601,7 @@ private fun RailsView(
                         nowPlayingByEpgId = state.nowPlayingByEpgId,
                         onPlay = { ch ->
                             if (rail.isDirectPlay) {
-                                // "Verder kijken": skip the detail screen; auto-resume.
+                                // "Continue watching": skip the detail screen; auto-resume.
                                 onPlayDirect(ch)
                             } else {
                                 val list = rail.channels.filter { it.streamUrl != null }
@@ -638,7 +638,7 @@ private fun RailsView(
                         nowPlayingByEpgId = state.nowPlayingByEpgId,
                         onPlay = { ch ->
                             if (rail.isDirectPlay) {
-                                // "Verder kijken": skip the detail screen; auto-resume.
+                                // "Continue watching": skip the detail screen; auto-resume.
                                 onPlayDirect(ch)
                             } else {
                                 val list = rail.channels.filter { it.streamUrl != null }
@@ -2970,7 +2970,7 @@ private fun heroButtonColors() = androidx.tv.material3.ButtonDefaults.colors(
 @Composable
 private fun importProgressLabel(progress: nl.vanvrouwerff.iptv.data.repo.ImportProgress?): String? {
     if (progress == null) return null
-    val count = java.text.NumberFormat.getIntegerInstance(java.util.Locale("nl", "NL")).format(progress.count)
+    val count = java.text.NumberFormat.getIntegerInstance(java.util.Locale.US).format(progress.count)
     return when (progress.stage) {
         nl.vanvrouwerff.iptv.data.repo.ImportProgress.Stage.Downloading -> stringResource(R.string.import_downloading)
         nl.vanvrouwerff.iptv.data.repo.ImportProgress.Stage.Live -> stringResource(R.string.import_live, count)

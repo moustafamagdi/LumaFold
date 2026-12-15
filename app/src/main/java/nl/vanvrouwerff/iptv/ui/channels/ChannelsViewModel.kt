@@ -42,7 +42,7 @@ data class Rail(
     val channels: List<Channel>,
     /**
      * When true, clicks on items in this rail skip the detail screen and play directly
-     * (with auto-resume if saved progress exists). Used for the "Verder kijken" rail.
+     * (with auto-resume if saved progress exists). Used for the "Continue watching" rail.
      */
     val isDirectPlay: Boolean = false,
 )
@@ -77,13 +77,13 @@ data class ChannelsUiState(
      * recently updated. Episodes are represented as Channel objects with id prefixed
      * `xt-episode:` so MainActivity's click router sends them straight to the player.
      * Movies carry ContentType.MOVIE, episodes ContentType.SERIES — the rail filters by
-     * the current tab so each tab only shows its own "Verder kijken" items.
+     * the current tab so each tab only shows its own "Continue watching" items.
      */
     val continueWatching: List<Channel> = emptyList(),
     /**
      * Id → progress fraction (0..1) for items with saved watch progress. Used by the card
      * rendering path to draw a thin progress bar across the bottom of any card whose id
-     * appears here — regardless of whether it's on the "Verder kijken" rail.
+     * appears here — regardless of whether it's on the "Continue watching" rail.
      */
     val progressById: Map<String, Float> = emptyMap(),
     /**
@@ -128,11 +128,11 @@ data class ChannelsUiState(
     val isSearching: Boolean get() = searchQuery.isNotBlank()
 
     companion object {
-        const val UNCATEGORIZED = "Overig"
-        const val MY_LIST = "Mijn lijst"
-        const val FAVORITES = "Favorieten"
-        const val CONTINUE_WATCHING = "Verder kijken"
-        const val POPULAR_NOW = "Populair nu"
+        const val UNCATEGORIZED = "Other"
+        const val MY_LIST = "My list"
+        const val FAVORITES = "Favorites"
+        const val CONTINUE_WATCHING = "Continue watching"
+        const val POPULAR_NOW = "Trending now"
         const val MAX_PER_RAIL = 200
         const val MAX_RAILS = 60
     }
@@ -508,7 +508,7 @@ class ChannelsViewModel : ViewModel() {
 
         // Continue-watching list, merged across movies + series episodes. The Movies and
         // Series tabs each filter this list to their own type before rendering, so both
-        // tabs get a "Verder kijken" rail populated from the same source of truth.
+        // tabs get a "Continue watching" rail populated from the same source of truth.
         activeProfileIdFlow.flatMapLatest { profileId ->
             combine(
                 dao.observeContinueWatching(
@@ -547,7 +547,7 @@ class ChannelsViewModel : ViewModel() {
             }
             .launchIn(viewModelScope)
 
-        // "Populair nu" rails (Movies + Series). Two layers of caching:
+        // "Trending now" rails (Movies + Series). Two layers of caching:
         //  1. The matched-IDs cache (24h) lets the rail render at cold start as soon as the
         //     catalogue Flow emits — no waiting on TMDB or 32k-row title normalisation.
         //  2. If the cache is stale/missing, we fetch TMDB and re-run matching in the
@@ -732,7 +732,7 @@ class ChannelsViewModel : ViewModel() {
     }
 
     /**
-     * Sets up a cache-first "Populair nu" rail. The matched channel IDs are the source of
+     * Sets up a cache-first "Trending now" rail. The matched channel IDs are the source of
      * truth: seeded from the 24h cache on launch (so the rail appears the instant Room
      * emits channels), then refreshed in the background when stale. Each refresh overwrites
      * the IDs Flow, which fans out through the hydration combine below and re-emits the

@@ -22,7 +22,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 enum class SourceType { M3u, Xtream }
 
 data class SettingsUiState(
-    val type: SourceType = SourceType.M3u,
+    val type: SourceType = SourceType.Xtream,
     val m3uUrl: String = "",
     val host: String = "",
     val username: String = "",

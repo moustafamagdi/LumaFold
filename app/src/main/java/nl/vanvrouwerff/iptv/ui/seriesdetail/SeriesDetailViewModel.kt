@@ -148,7 +148,7 @@ class SeriesDetailViewModel : ViewModel() {
 
             val config = app.settings.sourceConfig.first() as? SourceConfig.Xtream
             if (config == null) {
-                _state.update { it.copy(loading = false, error = "Geen Xtream-bron.") }
+                _state.update { it.copy(loading = false, error = "No Xtream provider.") }
                 return@launch
             }
 
@@ -180,7 +180,7 @@ class SeriesDetailViewModel : ViewModel() {
                 },
                 onFailure = { err ->
                     _state.update {
-                        it.copy(loading = false, error = err.message ?: "Laden mislukt")
+                        it.copy(loading = false, error = err.message ?: "Unable to load")
                     }
                 },
             )
@@ -301,7 +301,7 @@ class SeriesDetailViewModel : ViewModel() {
         val seasons = groupedByKey.mapNotNull { (seasonKey, episodes) ->
             val seasonNum = seasonKey.toIntOrNull() ?: return@mapNotNull null
             val label = seasonMetaByNumber[seasonNum]?.name?.takeIf { it.isNotBlank() }
-                ?: "Seizoen $seasonNum"
+                ?: "Season $seasonNum"
             val mapped = episodes.mapNotNull { ep -> mapEpisode(ep, seasonNum, config) }
                 .sortedBy { it.episodeNumber }
             SeriesSeason(number = seasonNum, label = label, episodes = mapped)
@@ -319,7 +319,7 @@ class SeriesDetailViewModel : ViewModel() {
         val ext = ep.containerExtension?.takeIf { it.isNotBlank() } ?: "mp4"
         val url = XtreamUrls.stream(config.host, "series", config.username, config.password, "$rawId.$ext")
         val epNum = ep.episodeNum?.asInt(0) ?: 0
-        val title = ep.title?.takeIf { it.isNotBlank() } ?: "Aflevering $epNum"
+        val title = ep.title?.takeIf { it.isNotBlank() } ?: "Episode $epNum"
         return Episode(
             id = "xt-episode:$rawId",
             rawId = rawId,
