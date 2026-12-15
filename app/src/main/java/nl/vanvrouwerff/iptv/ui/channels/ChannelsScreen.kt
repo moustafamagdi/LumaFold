@@ -1,5 +1,8 @@
 package nl.vanvrouwerff.iptv.ui.channels
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import nl.vanvrouwerff.iptv.touchAction
 import nl.vanvrouwerff.iptv.data.DisplayNames
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -81,10 +84,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.tv.foundation.lazy.list.TvLazyColumn
-import androidx.tv.foundation.lazy.list.TvLazyRow
-import androidx.tv.foundation.lazy.list.items
-import androidx.tv.foundation.lazy.list.itemsIndexed
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.tv.material3.Button
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
@@ -259,7 +262,7 @@ private fun NetflixLayout(
     val initialMemory = remember { focusMemoryFor(state.selectedType) }
     val railsListState = remember(state.selectedType) {
         val m = initialMemory?.takeIf { state.selectedType == initialType }
-        androidx.tv.foundation.lazy.list.TvLazyListState(m?.listIndex ?: 0, m?.listOffset ?: 0)
+        androidx.compose.foundation.lazy.LazyListState(m?.listIndex ?: 0, m?.listOffset ?: 0)
     }
     val focusController = remember(state.selectedType) {
         RailFocusController(
@@ -393,7 +396,7 @@ private fun NetflixLayout(
                         }
                     }
                 }
-                KeyHintStrip(
+                if (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp >= 480) KeyHintStrip(
                     state = state,
                     modifier = Modifier.align(Alignment.CenterHorizontally),
                 )
@@ -484,8 +487,8 @@ private fun KeyHintStrip(
 @Composable
 private fun RailsView(
     state: ChannelsUiState,
-    railsListState: androidx.tv.foundation.lazy.list.TvLazyListState =
-        androidx.tv.foundation.lazy.list.rememberTvLazyListState(),
+    railsListState: androidx.compose.foundation.lazy.LazyListState =
+        androidx.compose.foundation.lazy.rememberLazyListState(),
     focusController: RailFocusController? = null,
     hoverChannel: Channel? = null,
     searchVisible: Boolean = false,
@@ -527,7 +530,7 @@ private fun RailsView(
                 }
                 if (onStartManaging != null) {
                     Spacer(Modifier.width(12.dp))
-                    Button(onClick = onStartManaging) {
+                    Button(modifier = Modifier.touchAction(onStartManaging), onClick = onStartManaging) {
                         Text(
                             stringResource(R.string.favorites_manage),
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -564,7 +567,7 @@ private fun RailsView(
                 )
                 val leadingRails = rails.filter { it.title in leadingTitles }
                 val categoryRails = rails.filter { it.title !in leadingTitles }
-                TvLazyColumn(
+                LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 state = railsListState,
                 contentPadding = PaddingValues(bottom = 48.dp),
@@ -733,7 +736,7 @@ private fun SearchBar(
                 }
             },
         )
-        Button(onClick = onClose) {
+        Button(modifier = Modifier.touchAction(onClose), onClick = onClose) {
             Text(
                 stringResource(R.string.search_clear),
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -745,7 +748,7 @@ private fun SearchBar(
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun VoiceSearchButton(onClick: () -> Unit) {
-    Surface(
+    Surface(modifier = Modifier.touchAction(onClick),
         onClick = onClick,
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(999.dp)),
         colors = ClickableSurfaceDefaults.colors(
@@ -786,7 +789,7 @@ private fun RecentSearchChips(
                 letterSpacing = 1.sp,
             ),
         )
-        TvLazyRow(
+        LazyRow(
             modifier = Modifier.weight(1f),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -807,7 +810,7 @@ private fun RecentSearchChips(
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun RecentChip(label: String, subtle: Boolean = false, onClick: () -> Unit) {
-    Surface(
+    Surface(modifier = Modifier.touchAction(onClick),
         onClick = onClick,
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(999.dp)),
         colors = ClickableSurfaceDefaults.colors(
@@ -855,7 +858,7 @@ private fun SearchResultsView(
             .filter { it.second.isNotEmpty() }
     }
 
-    TvLazyColumn(
+    LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 48.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -946,7 +949,7 @@ private fun ManageFavoritesView(
                 color = IptvPalette.TextTertiary,
             )
             Spacer(Modifier.weight(1f))
-            Button(onClick = onDone) {
+            Button(modifier = Modifier.touchAction(onDone), onClick = onDone) {
                 Text(
                     stringResource(R.string.favorites_done),
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
@@ -957,7 +960,7 @@ private fun ManageFavoritesView(
         Spacer(Modifier.height(16.dp))
 
         Row(modifier = Modifier.fillMaxSize()) {
-            TvLazyColumn(
+            LazyColumn(
                 modifier = Modifier
                     .width(320.dp)
                     .fillMaxHeight()
@@ -1015,8 +1018,8 @@ private fun ManageFavoritesView(
                         )
                     }
                 } else {
-                    val orderListState = androidx.tv.foundation.lazy.list.rememberTvLazyListState()
-                    TvLazyColumn(
+                    val orderListState = androidx.compose.foundation.lazy.rememberLazyListState()
+                    LazyColumn(
                         state = orderListState,
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -1067,7 +1070,7 @@ private fun ManageFavoritesView(
                     )
                 }
             } else {
-                TvLazyColumn(
+                LazyColumn(
                     modifier = Modifier.weight(1f).fillMaxHeight(),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                     contentPadding = PaddingValues(bottom = 48.dp),
@@ -1106,7 +1109,7 @@ private fun ChannelListRow(
             focusedContentColor = IptvPalette.TextPrimary,
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        modifier = Modifier
+        modifier = Modifier.touchAction(onClick)
             .fillMaxWidth()
             .onFocusChanged { focused = it.isFocused }
             .tvFocus(focused, shape),
@@ -1174,7 +1177,7 @@ internal fun CategoryItem(label: String, selected: Boolean, onClick: () -> Unit)
             focusedContentColor = Color.White,
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        modifier = Modifier
+        modifier = Modifier.touchAction(onClick)
             .fillMaxWidth()
             .padding(horizontal = 8.dp)
             .onFocusChanged { focused = it.isFocused }
@@ -1215,7 +1218,8 @@ private fun TopBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 48.dp, vertical = 20.dp)
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 18.dp, vertical = 10.dp)
             .onFocusChanged { onFocusChanged(it.hasFocus) },
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1251,7 +1255,7 @@ private fun TopBar(
                 onClick = onOpenGuide,
             )
         }
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.width(12.dp))
         SourceStatusPill(
             refreshing = refreshing,
             lastRefreshAtMs = lastRefreshAtMs,
@@ -1297,7 +1301,7 @@ private fun SourceStatusPill(
             }
         }
     }
-    Surface(
+    Surface(modifier = Modifier.touchAction({ if (!refreshing) onClick() }),
         onClick = { if (!refreshing) onClick() },
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(999.dp)),
         colors = ClickableSurfaceDefaults.colors(
@@ -1350,7 +1354,7 @@ private fun ProfileChip(name: String, colorArgb: Int?, emoji: String?, onClick: 
             focusedContentColor = IptvPalette.TextPrimary,
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        modifier = Modifier
+        modifier = Modifier.touchAction(onClick)
             .scale(scale)
             .onFocusChanged { focused = it.isFocused },
     ) {
@@ -1421,7 +1425,7 @@ private fun TabPill(
             focusedContentColor = Color.White,
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        modifier = Modifier
+        modifier = Modifier.touchAction(onClick)
             .onFocusChanged { focused = it.isFocused }
             .tvFocus(focused, shape, FocusStyle.ChipScale)
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier),
@@ -1459,7 +1463,7 @@ private fun SearchChip(onClick: () -> Unit) {
             focusedContentColor = Color.White,
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        modifier = Modifier
+        modifier = Modifier.touchAction(onClick)
             .scale(scale)
             .onFocusChanged { focused = it.isFocused },
     ) {
@@ -1491,7 +1495,7 @@ private fun SettingsChip(onClick: () -> Unit) {
             focusedContentColor = IptvPalette.TextPrimary,
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        modifier = Modifier
+        modifier = Modifier.touchAction(onClick)
             .scale(scale)
             .onFocusChanged { focused = it.isFocused },
     ) {
@@ -1723,10 +1727,11 @@ private fun HeroBanner(
         label = "hero-trailer-alpha",
     )
 
+    val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .height(HERO_HEIGHT)
+            .height(if (compact) 170.dp else HERO_HEIGHT)
             .padding(horizontal = 48.dp)
             .clip(RoundedCornerShape(24.dp))
             .background(IptvPalette.SurfaceLift),
@@ -1819,13 +1824,13 @@ private fun HeroBanner(
         Column(
             modifier = Modifier
                 .fillMaxHeight()
-                .fillMaxWidth(0.55f)
-                .padding(start = 48.dp, top = 28.dp, bottom = 28.dp),
+                .fillMaxWidth(if (compact) 1f else 0.55f)
+                .padding(if (compact) PaddingValues(horizontal = 16.dp, vertical = 12.dp) else PaddingValues(start = 48.dp, top = 28.dp, bottom = 28.dp)),
             verticalArrangement = Arrangement.Bottom,
         ) {
             // Status pills — show at most one so we don't stack too much chrome over the art.
             when {
-                isLastWatched -> {
+                isLastWatched && !compact -> {
                     AccentPill(text = stringResource(R.string.channels_last_watched))
                     Spacer(Modifier.height(16.dp))
                 }
@@ -1835,7 +1840,7 @@ private fun HeroBanner(
                 }
                 else -> Unit
             }
-            channel.groupTitle?.let {
+            if (!compact) channel.groupTitle?.let {
                 Text(
                     text = DisplayNames.clean(it).uppercase(),
                     style = MaterialTheme.typography.labelMedium.copy(
@@ -1848,11 +1853,11 @@ private fun HeroBanner(
             }
             Text(
                 text = channel.name,
-                style = MaterialTheme.typography.displaySmall.copy(
+                style = (if (compact) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.displaySmall).copy(
                     fontWeight = FontWeight.ExtraBold,
                     color = IptvPalette.TextPrimary,
                 ),
-                maxLines = 2,
+                maxLines = if (compact) 1 else 2,
                 overflow = TextOverflow.Ellipsis,
             )
             if (progressFraction != null && progressFraction > 0f) {
@@ -1896,7 +1901,7 @@ private fun HeroBanner(
                 var playFocused by remember { mutableStateOf(false) }
                 Button(
                     onClick = onPlay,
-                    modifier = Modifier
+                    modifier = Modifier.touchAction(onPlay)
                         .focusRequester(activeFocus)
                         .onFocusChanged {
                             playFocused = it.isFocused
@@ -1920,7 +1925,7 @@ private fun HeroBanner(
                     Spacer(Modifier.width(12.dp))
                     Button(
                         onClick = onMoreInfo,
-                        modifier = Modifier.onFocusChanged { if (it.isFocused) focusedButton = 1 },
+                        modifier = Modifier.touchAction(onMoreInfo).onFocusChanged { if (it.isFocused) focusedButton = 1 },
                         colors = androidx.tv.material3.ButtonDefaults.colors(
                             containerColor = IptvPalette.SurfaceElevated.copy(alpha = 0.65f),
                             contentColor = IptvPalette.TextPrimary,
@@ -1944,7 +1949,7 @@ private fun HeroBanner(
                     Spacer(Modifier.width(12.dp))
                     Button(
                         onClick = { trailerMuted = !trailerMuted },
-                        modifier = Modifier.onFocusChanged { if (it.isFocused) focusedButton = 2 },
+                        modifier = Modifier.touchAction({ trailerMuted = !trailerMuted }).onFocusChanged { if (it.isFocused) focusedButton = 2 },
                         colors = androidx.tv.material3.ButtonDefaults.colors(
                             containerColor = IptvPalette.SurfaceElevated.copy(alpha = 0.65f),
                             contentColor = IptvPalette.TextPrimary,
@@ -2049,7 +2054,7 @@ private fun RailRow(
     val railTitle = if (isTopTen) stringResource(R.string.rail_top_ten) else DisplayNames.clean(rail.title)
     val restoreId = focusController?.restoreIdFor(rail.title)
     val rowState = remember(rail.title) {
-        androidx.tv.foundation.lazy.list.TvLazyListState(focusController?.restoreIndexFor(rail.title) ?: 0, 0)
+        androidx.compose.foundation.lazy.LazyListState(focusController?.restoreIndexFor(rail.title) ?: 0, 0)
     }
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -2075,7 +2080,7 @@ private fun RailRow(
         }
         if (isTopTen) {
             val topTen = remember(rail.channels) { rail.channels.take(10) }
-            TvLazyRow(
+            LazyRow(
                 state = rowState,
                 // Top-10 cards are noticeably wider because of the left-side numeral, so
                 // a touch more outer padding keeps the first rank from getting clipped.
@@ -2097,7 +2102,7 @@ private fun RailRow(
                 }
             }
         } else {
-            TvLazyRow(
+            LazyRow(
                 state = rowState,
                 contentPadding = PaddingValues(horizontal = 48.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -2443,7 +2448,7 @@ private fun FocusableCard(
             focusedContentColor = IptvPalette.TextPrimary,
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        modifier = Modifier
+        modifier = Modifier.touchAction(onClick, onLongClick)
             .size(width = width, height = height)
             .scale(scale)
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
@@ -2642,7 +2647,7 @@ private const val RESTORE_FALLBACK_MS: Long = 800L
 class RailFocusController(
     private val type: ContentType,
     initial: RailFocusMemory?,
-    private val listState: androidx.tv.foundation.lazy.list.TvLazyListState,
+    private val listState: androidx.compose.foundation.lazy.LazyListState,
     private val onRemember: (ContentType, RailFocusMemory?) -> Unit,
 ) {
     private var pending by mutableStateOf(initial)
@@ -2788,7 +2793,7 @@ private fun ContextMenuItem(label: String, onClick: () -> Unit, modifier: Modifi
             focusedContentColor = IptvPalette.TextPrimary,
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        modifier = modifier
+        modifier = modifier.touchAction(onClick)
             .fillMaxWidth()
             .onFocusChanged { focused = it.isFocused }
             .tvFocus(focused, shape),
@@ -2936,7 +2941,7 @@ private fun CompactTvHero(
         var playFocused by remember { mutableStateOf(false) }
         Button(
             onClick = onPlay,
-            modifier = Modifier
+            modifier = Modifier.touchAction(onPlay)
                 .focusRequester(focusRequester)
                 .onFocusChanged { playFocused = it.isFocused }
                 .tvFocus(playFocused, RoundedCornerShape(999.dp), FocusStyle.ChipScale),
@@ -2979,4 +2984,5 @@ private fun importProgressLabel(progress: nl.vanvrouwerff.iptv.data.repo.ImportP
         nl.vanvrouwerff.iptv.data.repo.ImportProgress.Stage.Saving -> stringResource(R.string.import_saving, count)
     }
 }
+
 

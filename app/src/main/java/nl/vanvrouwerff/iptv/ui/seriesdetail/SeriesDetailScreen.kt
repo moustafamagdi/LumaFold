@@ -1,5 +1,6 @@
 package nl.vanvrouwerff.iptv.ui.seriesdetail
 
+import nl.vanvrouwerff.iptv.touchAction
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -41,9 +42,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.tv.foundation.lazy.list.TvLazyColumn
-import androidx.tv.foundation.lazy.list.TvLazyRow
-import androidx.tv.foundation.lazy.list.items
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.tv.material3.Button
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
@@ -121,7 +122,7 @@ private fun DetailBody(
             val next = state.nextUp
             Button(
                 onClick = { if (next != null) onPlayEpisode(next.episode, next.season, next.resumeMs) },
-                modifier = Modifier.focusRequester(playFocus),
+                modifier = Modifier.touchAction({ if (next != null) onPlayEpisode(next.episode, next.season, next.resumeMs) }).focusRequester(playFocus),
             ) {
                 Icon(
                     imageVector = Icons.Filled.PlayArrow,
@@ -222,7 +223,7 @@ private fun EpisodesBlock(
     }
     val activeSeason: SeriesSeason = season
     val episodeListState = remember(activeSeason.number) {
-        androidx.tv.foundation.lazy.list.TvLazyListState()
+        androidx.compose.foundation.lazy.LazyListState()
     }
     val nextUpIndex = state.nextUp
         ?.takeIf { it.season.number == activeSeason.number }
@@ -233,7 +234,7 @@ private fun EpisodesBlock(
     }
     // Fixed-height inner list: nested inside the page's lazy column, and tall enough to
     // show several episodes at once on a 540dp screen.
-    TvLazyColumn(
+    LazyColumn(
         state = episodeListState,
         modifier = Modifier.fillMaxWidth().height(EPISODE_LIST_HEIGHT),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -259,7 +260,7 @@ private fun SeasonRow(
     onSelect: (Int) -> Unit,
 ) {
     if (seasons.isEmpty()) return
-    TvLazyRow(
+    LazyRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items(seasons, key = { it.number }) { season ->
@@ -303,7 +304,7 @@ private fun SeasonChip(
             focusedContentColor = Color.White,
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        modifier = Modifier
+        modifier = Modifier.touchAction(onClick)
             .onFocusChanged { focused = it.isFocused }
             .tvFocus(focused, shape, FocusStyle.ChipScale),
     ) {
@@ -362,7 +363,7 @@ private fun EpisodeRow(episode: Episode, onClick: (resumeMs: Long) -> Unit) {
             focusedContentColor = IptvPalette.TextPrimary,
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        modifier = Modifier
+        modifier = Modifier.touchAction({ onClick(if (hasProgress && !watched) positionMs else 0L) })
             .fillMaxWidth()
             .onFocusChanged { rowFocused = it.isFocused }
             .tvFocus(rowFocused, episodeShape),

@@ -1,5 +1,6 @@
 package nl.vanvrouwerff.iptv.ui.reminders
 
+import nl.vanvrouwerff.iptv.touchAction
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -100,7 +101,7 @@ private fun ReminderPrompt(
         Row {
             Button(
                 onClick = onWatch,
-                modifier = Modifier.focusRequester(watchFocus),
+                modifier = Modifier.touchAction(onWatch).focusRequester(watchFocus),
                 colors = ButtonDefaults.colors(
                     containerColor = IptvPalette.Accent,
                     contentColor = Color.White,
@@ -109,7 +110,7 @@ private fun ReminderPrompt(
                 ),
             ) { Text(stringResource(R.string.reminder_watch)) }
             Spacer(Modifier.width(12.dp))
-            Button(
+            Button(modifier = Modifier.touchAction(onDismiss),
                 onClick = onDismiss,
                 colors = ButtonDefaults.colors(
                     containerColor = IptvPalette.SurfaceLift,

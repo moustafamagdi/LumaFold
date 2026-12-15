@@ -1,5 +1,6 @@
 package nl.vanvrouwerff.iptv.ui.profiles
 
+import nl.vanvrouwerff.iptv.touchAction
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -40,9 +41,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.tv.foundation.lazy.list.TvLazyColumn
-import androidx.tv.foundation.lazy.list.TvLazyRow
-import androidx.tv.foundation.lazy.list.items
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.tv.material3.Button
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
@@ -78,7 +79,7 @@ fun ProfilesScreen(
                         ),
                     )
                     Spacer(Modifier.weight(1f))
-                    Button(onClick = onBack) {
+                    Button(modifier = Modifier.touchAction(onBack), onClick = onBack) {
                         Text(
                             text = stringResource(R.string.detail_back),
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
@@ -95,7 +96,7 @@ fun ProfilesScreen(
                 val defaultNameFormat = stringResource(R.string.profiles_default_new_name)
                 val editing = state.editing
                 if (editing != null) {
-                    // Edit mode takes over the body: hiding the TvLazyColumn avoids the
+                    // Edit mode takes over the body: hiding the LazyColumn avoids the
                     // focus tug-of-war where the lazy column kept D-pad focus trapped on
                     // the "Add profile" / "Rename" button that opened the panel, so the
                     // user could never reach Save.
@@ -123,7 +124,7 @@ fun ProfilesScreen(
                         modifier = Modifier.fillMaxWidth().weight(1f),
                     )
                 } else {
-                    TvLazyColumn(
+                    LazyColumn(
                         modifier = Modifier.fillMaxWidth().weight(1f),
                         contentPadding = PaddingValues(vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -175,7 +176,7 @@ private fun ProfileRowCard(
                 focusedContentColor = IptvPalette.TextPrimary,
             ),
             scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-            modifier = Modifier
+            modifier = Modifier.touchAction(onSelect)
                 .weight(1f)
                 .then(
                     if (row.isActive)
@@ -224,14 +225,14 @@ private fun ProfileRowCard(
                 }
             }
         }
-        Button(onClick = onEdit) {
+        Button(modifier = Modifier.touchAction(onEdit), onClick = onEdit) {
             Text(
                 stringResource(R.string.profiles_rename),
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
             )
         }
         if (onDelete != null) {
-            Button(onClick = onDelete) {
+            Button(modifier = Modifier.touchAction(onDelete), onClick = onDelete) {
                 Text(
                     stringResource(R.string.profiles_delete),
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -254,7 +255,7 @@ private fun AddProfileButton(onClick: () -> Unit) {
             focusedContentColor = IptvPalette.TextPrimary,
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        modifier = Modifier
+        modifier = Modifier.touchAction(onClick)
             .fillMaxWidth()
             .border(1.dp, IptvPalette.SurfaceLift, RoundedCornerShape(14.dp)),
     ) {
@@ -342,7 +343,7 @@ private fun EditingPanel(
             style = MaterialTheme.typography.labelMedium,
             color = IptvPalette.TextSecondary,
         )
-        TvLazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             items(ProfileColorChoices, key = { it }) { argb ->
                 ColorSwatch(
                     argb = argb,
@@ -356,7 +357,7 @@ private fun EditingPanel(
             style = MaterialTheme.typography.labelMedium,
             color = IptvPalette.TextSecondary,
         )
-        TvLazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             items(ProfileEmojiChoices, key = { it ?: "__none__" }) { emoji ->
                 EmojiChip(
                     emoji = emoji,
@@ -374,14 +375,14 @@ private fun EditingPanel(
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Button(
                 onClick = onSave,
-                modifier = Modifier.focusRequester(saveFocus),
+                modifier = Modifier.touchAction(onSave).focusRequester(saveFocus),
             ) {
                 Text(
                     stringResource(R.string.settings_save),
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
                 )
             }
-            Button(onClick = onCancel) {
+            Button(modifier = Modifier.touchAction(onCancel), onClick = onCancel) {
                 Text(
                     stringResource(R.string.favorites_done),
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
@@ -404,7 +405,7 @@ private fun ColorSwatch(argb: Int, selected: Boolean, onClick: () -> Unit) {
             focusedContentColor = Color.White,
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.1f),
-        modifier = Modifier
+        modifier = Modifier.touchAction(onClick)
             .size(40.dp)
             .then(
                 if (selected)
@@ -427,7 +428,7 @@ private fun EmojiChip(emoji: String?, selected: Boolean, onClick: () -> Unit) {
             focusedContentColor = Color.White,
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.1f),
-        modifier = Modifier
+        modifier = Modifier.touchAction(onClick)
             .height(40.dp)
             .then(
                 if (selected)
@@ -471,13 +472,13 @@ private fun DeleteConfirmPanel(
             color = IptvPalette.TextSecondary,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(onClick = onCancel, modifier = Modifier.focusRequester(cancelFocus)) {
+            Button(onClick = onCancel, modifier = Modifier.touchAction(onCancel).focusRequester(cancelFocus)) {
                 Text(
                     stringResource(R.string.profiles_delete_cancel),
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                 )
             }
-            Button(onClick = onConfirm) {
+            Button(modifier = Modifier.touchAction(onConfirm), onClick = onConfirm) {
                 Text(
                     stringResource(R.string.profiles_delete),
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),

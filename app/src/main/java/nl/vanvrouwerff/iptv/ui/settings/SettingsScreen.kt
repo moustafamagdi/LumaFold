@@ -1,5 +1,6 @@
 package nl.vanvrouwerff.iptv.ui.settings
 
+import nl.vanvrouwerff.iptv.touchAction
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -398,7 +399,7 @@ internal fun SwitchRow(title: String, body: String?, checked: Boolean, onToggle:
             focusedContentColor = IptvPalette.TextPrimary,
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        modifier = Modifier
+        modifier = Modifier.touchAction(onToggle)
             .width(720.dp)
             .onFocusChanged { focused = it.isFocused }
             .tvFocus(focused, shape),
@@ -454,7 +455,7 @@ private fun ChoiceRow(title: String, value: String, onClick: () -> Unit) {
             focusedContentColor = IptvPalette.TextPrimary,
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        modifier = Modifier
+        modifier = Modifier.touchAction(onClick)
             .width(720.dp)
             .onFocusChanged { focused = it.isFocused }
             .tvFocus(focused, shape),

@@ -1,5 +1,6 @@
 package nl.vanvrouwerff.iptv.player
 
+import nl.vanvrouwerff.iptv.touchAction
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -251,7 +252,7 @@ private fun Timebar(
             focusedContainerColor = Color.Transparent,
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        modifier = modifier
+        modifier = modifier.touchAction(onPlayPause)
             .fillMaxWidth()
             .onFocusChanged { focused = it.isFocused }
             .onPreviewKeyEvent { event ->
@@ -300,7 +301,7 @@ private fun ControlButton(
 ) {
     Button(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.touchAction(onClick),
         colors = ButtonDefaults.colors(
             containerColor = Color.White.copy(alpha = 0.12f),
             contentColor = Color.White,

@@ -1,5 +1,6 @@
 package nl.vanvrouwerff.iptv.ui.detail
 
+import nl.vanvrouwerff.iptv.touchAction
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -55,8 +56,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.tv.foundation.lazy.list.TvLazyRow
-import androidx.tv.foundation.lazy.list.items
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.tv.material3.Button
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Surface
@@ -141,7 +142,7 @@ private fun DetailBody(
         actions = {
             Button(
                 onClick = { onPlay(if (resumable) state.positionMs else 0L) },
-                modifier = Modifier.focusRequester(playFocus),
+                modifier = Modifier.touchAction({ onPlay(if (resumable) state.positionMs else 0L) }).focusRequester(playFocus),
             ) {
                 Icon(
                     imageVector = Icons.Filled.PlayArrow,
@@ -195,7 +196,7 @@ private fun DetailBody(
         }
         if (state.castList.isNotEmpty()) {
             detailSection(key = "cast", title = context.getString(R.string.rail_cast)) {
-                TvLazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(state.castList, key = { it.id }) { member -> CastAvatar(member) }
                 }
             }
@@ -205,7 +206,7 @@ private fun DetailBody(
                 key = "similar",
                 title = context.getString(R.string.rail_more_like_this),
             ) {
-                TvLazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(state.similar, key = { it.id }) { ch ->
                         RelatedCard(channel = ch, onClick = { onPickRelated(ch) })
                     }
@@ -215,7 +216,7 @@ private fun DetailBody(
                 key = "related",
                 title = context.getString(R.string.rail_related, channel.groupTitle),
             ) {
-                TvLazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(state.related, key = { it.id }) { ch ->
                         RelatedCard(channel = ch, onClick = { onPickRelated(ch) })
                     }
@@ -233,7 +234,7 @@ internal fun DetailActionButton(
     onClick: () -> Unit,
     contentDescription: String = label,
 ) {
-    Button(
+    Button(modifier = Modifier.touchAction(onClick),
         onClick = onClick,
         colors = androidx.tv.material3.ButtonDefaults.colors(
             containerColor = IptvPalette.SurfaceElevated.copy(alpha = 0.7f),
@@ -325,7 +326,7 @@ private fun RelatedCard(channel: Channel, onClick: () -> Unit) {
             focusedContentColor = IptvPalette.TextPrimary,
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.06f),
-        modifier = Modifier.size(width = 132.dp, height = 200.dp),
+        modifier = Modifier.touchAction(onClick).size(width = 132.dp, height = 200.dp),
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             if (channel.logoUrl != null) {

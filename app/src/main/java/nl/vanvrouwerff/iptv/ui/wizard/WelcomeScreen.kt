@@ -1,5 +1,6 @@
 package nl.vanvrouwerff.iptv.ui.wizard
 
+import nl.vanvrouwerff.iptv.touchAction
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -111,7 +112,7 @@ fun WelcomeScreen(onConfigure: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Button(
                     onClick = onConfigure,
-                    modifier = Modifier.width(320.dp),
+                    modifier = Modifier.touchAction(onConfigure).width(320.dp),
                 ) {
                     Text(
                         text = stringResource(R.string.wizard_configure),

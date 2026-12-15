@@ -1,5 +1,6 @@
 package nl.vanvrouwerff.iptv.ui.guide
 
+import nl.vanvrouwerff.iptv.touchAction
 import nl.vanvrouwerff.iptv.data.DisplayNames
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -36,9 +37,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.tv.foundation.lazy.list.TvLazyColumn
-import androidx.tv.foundation.lazy.list.TvLazyRow
-import androidx.tv.foundation.lazy.list.itemsIndexed
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
@@ -110,7 +111,7 @@ fun GuideScreen(
                 Text(stringResource(R.string.channels_empty_type_tv), color = IptvPalette.TextSecondary)
                 return@Column
             }
-            TvLazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 itemsIndexed(state.groups, key = { _, g -> g.title }) { i, g ->
                     Box(Modifier.width(200.dp)) {
                         CategoryItem(
@@ -136,7 +137,7 @@ fun GuideScreen(
                         androidx.compose.runtime.withFrameNanos { }
                         runCatching { firstFocus.requestFocus() }
                     }
-                    TvLazyColumn(
+                    LazyColumn(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                         contentPadding = PaddingValues(bottom = 32.dp),
                     ) {
@@ -218,7 +219,7 @@ private fun TimeButton(label: String, onClick: () -> Unit) {
             focusedContentColor = IptvPalette.TextPrimary,
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        modifier = Modifier
+        modifier = Modifier.touchAction(onClick)
             .onFocusChanged { focused = it.isFocused }
             .tvFocus(focused, shape, FocusStyle.ChipScale),
     ) {
@@ -346,7 +347,7 @@ private fun GuideCell(
             focusedContentColor = IptvPalette.TextPrimary,
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        modifier = modifier
+        modifier = modifier.touchAction(onClick)
             .fillMaxHeight()
             .onFocusChanged { focused = it.isFocused }
             .tvFocus(focused, shape, focusedScale = 1f),

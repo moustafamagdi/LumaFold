@@ -1,5 +1,6 @@
 package nl.vanvrouwerff.iptv.ui.parental
 
+import nl.vanvrouwerff.iptv.touchAction
 import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -150,7 +151,7 @@ private fun PadKey(label: String, modifier: Modifier, onClick: () -> Unit) {
             focusedContentColor = IptvPalette.TextPrimary,
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        modifier = modifier
+        modifier = modifier.touchAction(onClick)
             .size(72.dp)
             .onFocusChanged { focused = it.isFocused }
             .tvFocus(focused, shape, FocusStyle.ChipScale),

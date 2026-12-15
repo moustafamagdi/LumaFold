@@ -1,5 +1,6 @@
 package nl.vanvrouwerff.iptv.player
 
+import nl.vanvrouwerff.iptv.touchAction
 import nl.vanvrouwerff.iptv.data.DisplayNames
 import android.view.ViewGroup
 import androidx.compose.animation.AnimatedVisibility
@@ -58,8 +59,8 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import androidx.media3.ui.SubtitleView
-import androidx.tv.foundation.lazy.list.TvLazyColumn
-import androidx.tv.foundation.lazy.list.items
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.tv.material3.Button
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
@@ -478,14 +479,14 @@ private fun NextEpisodeOverlay(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 onClick = onPlayNow,
-                modifier = Modifier.focusRequester(focus),
+                modifier = Modifier.touchAction(onPlayNow).focusRequester(focus),
             ) {
                 Text(
                     stringResource(R.string.player_next_episode_now),
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                 )
             }
-            Button(onClick = onCancel) {
+            Button(modifier = Modifier.touchAction(onCancel), onClick = onCancel) {
                 Text(
                     stringResource(R.string.player_next_episode_cancel),
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -758,7 +759,7 @@ private fun TracksOverlay(
         if (audioRows.isEmpty()) {
             EmptyTrackHint(stringResource(R.string.player_audio_empty))
         } else {
-            TvLazyColumn(
+            LazyColumn(
                 modifier = Modifier.fillMaxWidth().height(140.dp),
                 contentPadding = PaddingValues(vertical = 2.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -799,7 +800,7 @@ private fun TracksOverlay(
                 }
             }
         }
-        TvLazyColumn(
+        LazyColumn(
             modifier = Modifier.fillMaxWidth().height(140.dp),
             contentPadding = PaddingValues(vertical = 2.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -976,7 +977,7 @@ private fun TrackRow(data: TrackRowData) {
             focusedContentColor = Color.White,
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.touchAction(data.onClick).fillMaxWidth(),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
@@ -1027,7 +1028,7 @@ private fun AspectChip(
             focusedContentColor = Color.White,
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        modifier = modifier,
+        modifier = modifier.touchAction({ onClick(mode) }),
     ) {
         Text(
             text = stringResource(labelRes),
@@ -1080,21 +1081,21 @@ private fun ErrorOverlay(
             )
             Spacer(Modifier.height(20.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(onClick = onRetry, modifier = Modifier.focusRequester(retryFocus)) {
+                Button(onClick = onRetry, modifier = Modifier.touchAction(onRetry).focusRequester(retryFocus)) {
                     Text(
                         stringResource(R.string.player_error_retry),
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
                     )
                 }
                 if (state.canSkip) {
-                    Button(onClick = onSkip) {
+                    Button(modifier = Modifier.touchAction(onSkip), onClick = onSkip) {
                         Text(
                             stringResource(R.string.player_error_next),
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
                         )
                     }
                 }
-                Button(onClick = onExit) {
+                Button(modifier = Modifier.touchAction(onExit), onClick = onExit) {
                     Text(
                         stringResource(R.string.player_error_exit),
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
