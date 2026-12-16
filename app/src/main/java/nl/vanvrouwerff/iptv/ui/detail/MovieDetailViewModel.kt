@@ -281,7 +281,7 @@ class MovieDetailViewModel : ViewModel() {
         if (secs != null && secs > 0) {
             val h = secs / 3600
             val m = (secs % 3600) / 60
-            return if (h > 0) "${h}u ${m}m" else "${m}m"
+            return if (h > 0) "${h}h ${m}m" else "${m}m"
         }
         return fallback?.takeIf { it.isNotBlank() }
     }

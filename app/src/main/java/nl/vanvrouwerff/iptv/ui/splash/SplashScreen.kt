@@ -99,11 +99,8 @@ fun SplashScreen(message: String? = null) {
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Image(
-                painter = painterResource(R.drawable.ic_iptv_logo),
-                contentDescription = stringResource(R.string.app_name),
-                modifier = Modifier.size(width = 320.dp, height = 140.dp),
-            )
+            Text(stringResource(R.string.app_name),style=MaterialTheme.typography.displayMedium.copy(
+                color=IptvPalette.AccentSoft,fontWeight=FontWeight.Black,letterSpacing=1.sp))
 
             Spacer(Modifier.height(28.dp))
 

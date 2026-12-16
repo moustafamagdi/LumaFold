@@ -58,6 +58,10 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.rememberScrollState
 import androidx.media3.ui.SubtitleView
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -91,6 +95,7 @@ fun PlayerScreen(
     currentItemId: String? = null,
     channelList: ChannelListUi? = null,
     controls: ControlsUi? = null,
+    onCloseTracks: () -> Unit = {},
     onToggleControls: () -> Unit = {},
     onPlayPause: () -> Unit = {},
     onSeekBy: (Long) -> Unit = {},
@@ -304,6 +309,7 @@ fun PlayerScreen(
             modifier = Modifier.align(Alignment.CenterEnd),
         ) {
             TracksOverlay(
+                closePanel=onCloseTracks,
                 snapshot = tracksSnapshot,
                 aspectMode = aspectMode,
                 subtitleDelayMs = subtitleDelayMs,
@@ -458,7 +464,7 @@ private fun NextEpisodeOverlay(
         Text(
             text = stringResource(R.string.player_next_episode_title).uppercase(),
             style = MaterialTheme.typography.labelSmall.copy(
-                color = IptvPalette.Accent,
+                color = IptvPalette.AccentSoft,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 2.sp,
             ),
@@ -661,7 +667,7 @@ private fun StatsOverlay(snapshot: StatsSnapshot) {
         Text(
             text = stringResource(R.string.player_stats_title).uppercase(),
             style = MaterialTheme.typography.labelSmall.copy(
-                color = IptvPalette.Accent,
+                color = IptvPalette.AccentSoft,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 2.sp,
             ),
@@ -691,6 +697,7 @@ private fun StatsLine(text: String) {
 @OptIn(UnstableApi::class, ExperimentalTvMaterial3Api::class)
 @Composable
 private fun TracksOverlay(
+    closePanel: ()->Unit,
     snapshot: TracksSnapshot,
     aspectMode: AspectMode,
     subtitleDelayMs: Long,
@@ -707,18 +714,19 @@ private fun TracksOverlay(
     }
     Column(
         modifier = Modifier
-            .padding(horizontal = 32.dp, vertical = 32.dp)
-            .width(360.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .width(380.dp)
             .fillMaxHeight()
             .clip(RoundedCornerShape(18.dp))
-            .background(IptvPalette.BackgroundDeep.copy(alpha = 0.92f))
-            .padding(16.dp),
+            .background(IptvPalette.BackgroundDeep.copy(alpha = 0.97f))
+            .verticalScroll(rememberScrollState()).padding(16.dp),
     ) {
+        nl.vanvrouwerff.iptv.ui.theme.BackChip(closePanel)
         // Aspect ratio quick-toggle — top block because it's the one control users hit most.
         Text(
             text = stringResource(R.string.player_aspect_title).uppercase(),
             style = MaterialTheme.typography.labelSmall.copy(
-                color = IptvPalette.Accent,
+                color = IptvPalette.AccentSoft,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 2.sp,
             ),
@@ -741,7 +749,7 @@ private fun TracksOverlay(
         Text(
             text = stringResource(R.string.player_audio_title).uppercase(),
             style = MaterialTheme.typography.labelSmall.copy(
-                color = IptvPalette.Accent,
+                color = IptvPalette.AccentSoft,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 2.sp,
             ),
@@ -778,7 +786,7 @@ private fun TracksOverlay(
         Text(
             text = stringResource(R.string.player_subtitle_title).uppercase(),
             style = MaterialTheme.typography.labelSmall.copy(
-                color = IptvPalette.Accent,
+                color = IptvPalette.AccentSoft,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 2.sp,
             ),
@@ -797,7 +805,7 @@ private fun TracksOverlay(
                 group.formats.mapIndexed { ti, fmt ->
                     TrackRowData(
                         key = "s-$gi-$ti",
-                        label = fmt.language ?: fmt.label ?: "Ondertitel",
+                        label = fmt.language ?: fmt.label ?: "Subtitles",
                         sublabel = fmt.codecs.orEmpty(),
                         selected = group.selectedIndex == ti,
                         onClick = { onSelectSubtitle(ti, gi) },
@@ -878,7 +886,10 @@ private fun SubtitleDelaySlider(
     val clamped = valueMs.coerceIn(0L, maxMs)
     val fraction = clamped.toFloat() / maxMs.toFloat()
     Column(
-        modifier = Modifier
+        modifier = Modifier.pointerInput(maxMs,stepMs){detectTapGestures { pt->
+            val steps=(pt.x/size.width*(maxMs/stepMs)+0.5f).toLong()
+            onChange((steps*stepMs).coerceIn(0L,maxMs))
+        }}
             .fillMaxWidth()
             .onFocusChanged { focused = it.isFocused }
             .focusable()
@@ -909,13 +920,13 @@ private fun SubtitleDelaySlider(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = stringResource(R.string.player_subtitle_delay),
+                text = stringResource(R.string.player_subtitle_delay),color=Color.White,
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
             )
             Text(
                 text = formatDelayMs(clamped),
                 style = MaterialTheme.typography.labelLarge.copy(
-                    color = IptvPalette.Accent,
+                    color = IptvPalette.AccentSoft,
                     fontWeight = FontWeight.Bold,
                 ),
             )
@@ -944,9 +955,9 @@ private fun SubtitleDelaySlider(
 }
 
 private fun formatDelayMs(ms: Long): String {
-    if (ms <= 0L) return "0,0 s"
+    if (ms <= 0L) return "0.0 s"
     val seconds = ms / 1000.0
-    return "+%.1f s".format(seconds).replace('.', ',')
+    return "+%.1f s".format(java.util.Locale.US,seconds)
 }
 
 @OptIn(ExperimentalTvMaterial3Api::class)

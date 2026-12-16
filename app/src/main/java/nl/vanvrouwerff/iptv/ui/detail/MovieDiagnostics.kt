@@ -45,7 +45,7 @@ internal fun ProviderDiagnostics(kind: String, endpoint: String, json: String?, 
         }
     }
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(Modifier.fillMaxSize().background(Color(0xFF101827)).padding(14.dp)) {
+        Column(Modifier.fillMaxSize().background(Color(0xFF090F1E)).padding(14.dp)) {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button(enabled = json != null, onClick = {
                     if (json == null) return@Button
@@ -72,7 +72,7 @@ internal fun ProviderDiagnostics(kind: String, endpoint: String, json: String?, 
                     if (json != null && json.length > 24000) json.take(24000) + "\n… Preview only. Save JSON for the full response." else json ?: status
                 }
                 Text(preview, color = Color.White, fontFamily = FontFamily.Monospace, fontSize = 14.sp,
-                    modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).focusable().padding(6.dp))
+                    modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).focusable().background(Color(0xff14223b),androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).padding(14.dp))
             }
         }
     }

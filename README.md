@@ -2,11 +2,11 @@
 
 Native Android IPTV player with a local scene editor and family filtering.
 
-**[Download the Android test build](https://github.com/moustafamagdi/LumaFold/releases/tag/v0.1.0-alpha.13)** · [Build and install](STATUS.md) · [Research](Research.md) · [Test results](tests.csv) · [License](LICENSE)
+**[Download the Android test build](https://github.com/moustafamagdi/LumaFold/releases/tag/v0.1.0-alpha.14)** · [Build and install](STATUS.md) · [Research](Research.md) · [Test results](tests.csv) · [License](LICENSE)
 
 > This prototype has partial filtering coverage. Use synthetic or disposable test sources only. Stream URLs and library caches may contain credentials.
 
-![LumaFold home](Home.png)
+![LumaFold home](Wide14.png)
 
 ## Scene editor
 
@@ -18,6 +18,10 @@ Native Android IPTV player with a local scene editor and family filtering.
 - [Benchmark script](Benchmark.ps1) and [empty-catalog baseline](baseline.csv)
 - [Build log](build-result.txt) and [upstream documentation](UPSTREAM.md)
 
+
+## Interface update • Alpha 14
+
+[Screen review and emulator captures](UX14.md). Search and Menu stay in the library header. Choose Menu → Settings → Family to adjust automatic filtering, category sensitivity and look-ahead before playback. The subscription switcher is available through the brand or Menu. English UI, landscape. 112 tests passed, 1 skipped. Android debug APK verified with v2 signing.
 
 ## Visual categories • Alpha 13
 
@@ -110,7 +114,7 @@ Tap Family or press remote Menu. Mark start, resume, then mark end and edit. Cho
 
 ## Build and evidence
 
-JDK 17, SDK platform and Build Tools 36, Gradle 8.11.1, AGP 8.9.1. Set ANDROID_HOME and JAVA_HOME. On Windows run `gradlew.bat :app:assembleDebug :app:testDebugUnitTest`. Output app/build/outputs/apk/debug/app-debug.apk. Network needed for uncached build dependencies. Local Gradle 8.11.1 used here. APK v2 verified. SHA256 0468D696D56E5A52C4C829CD8FE5E6B105CB57419D15425AC8CECF18D15D85BD.
+JDK 17, SDK platform and Build Tools 36, Gradle 8.11.1, AGP 8.9.1. Set ANDROID_HOME and JAVA_HOME. On Windows run `gradlew.bat :app:assembleDebug :app:testDebugUnitTest`. Output app/build/outputs/apk/debug/app-debug.apk. Network needed for uncached build dependencies. Local Gradle 8.11.1 used here. APK v2 verified. SHA256 658BC9384E832E2B335001CC5CCAA7BAAED3E5362EA25976E21440CB8C4B397D.
 
 100 JVM tests passed and one optional network test was skipped, including seven new SceneTest methods for timing, fallback, effects, merging, missing ends and 10,000 M3U items. See tests.csv and build-result.txt. Android 36 x86_64 handheld emulator cold launch, lab playback, Menu key, interval save at 20629–25629 ms, force-stop and D-pad Down/Center relaunch with four rows observed. PNGs document these steps. Skip.png shows 10.333 s and one action, Mask.png black, Restored.png 20.400 s. No audio output on emulator. Exact frame leakage and volume restoration need physical measurement.
 
@@ -128,6 +132,7 @@ Export and import from Family via system picker. UTF-8 JSON array for the curren
 4. Add versioned provider records, overrides, offline subtitle dictionaries, permitted API adapters with timeout, deduplication, 429 backoff and expiration. Repeat benchmark with authorized data. No paid services or infrastructure provisioned.
 
 Upstream README and docs describe the original project. This file takes precedence for this fork.
+
 
 
 

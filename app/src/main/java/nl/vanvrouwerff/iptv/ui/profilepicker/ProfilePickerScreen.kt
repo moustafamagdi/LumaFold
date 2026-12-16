@@ -1,4 +1,6 @@
 package nl.vanvrouwerff.iptv.ui.profilepicker
+import nl.vanvrouwerff.iptv.ui.theme.*
+import nl.vanvrouwerff.iptv.touchAction
 
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -69,12 +71,13 @@ fun ProfilePickerScreen(
         ) {
             Text(
                 text = stringResource(R.string.profile_picker_title),
-                fontSize = 44.sp,
+                fontSize = if(compactScreen)26.sp else 38.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = IptvPalette.TextPrimary,
             )
-            Spacer(Modifier.height(48.dp))
+            Spacer(Modifier.height(if(compactScreen)14.dp else 32.dp))
             LazyVerticalGrid(
+                modifier=Modifier.weight(1f,fill=false),
                 columns = GridCells.Fixed(3),
                 contentPadding = PaddingValues(horizontal = 48.dp),
                 horizontalArrangement = Arrangement.spacedBy(48.dp),
@@ -94,8 +97,8 @@ fun ProfilePickerScreen(
                     )
                 }
             }
-            Spacer(Modifier.height(36.dp))
-            androidx.tv.material3.Button(onClick = onManageProfiles) {
+            Spacer(Modifier.height(14.dp))
+            androidx.tv.material3.Button(modifier=Modifier.touchAction(onManageProfiles),onClick = onManageProfiles) {
                 androidx.tv.material3.Text(
                     text = stringResource(R.string.profiles_manage),
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
@@ -141,7 +144,7 @@ private fun ProfileTile(profile: ProfileEntity, onClick: () -> Unit) {
     ) {
         Box(
             modifier = Modifier
-                .size(160.dp)
+                .size(if(compactScreen)84.dp else 130.dp)
                 .clip(CircleShape)
                 .background(Color(profile.colorArgb))
                 .focusRequester(focusRequester)
@@ -163,7 +166,7 @@ private fun ProfileTile(profile: ProfileEntity, onClick: () -> Unit) {
         }
         Spacer(Modifier.height(16.dp))
         Text(
-            profile.name,
+            profile.name.replace("Hoofdprofiel","Main profile"),
             fontSize = 18.sp,
             fontWeight = FontWeight.SemiBold,
             color = if (focused) IptvPalette.TextPrimary else IptvPalette.TextSecondary,

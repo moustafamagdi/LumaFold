@@ -129,7 +129,11 @@ fun PlayerControlsOverlay(
                 ),
             ),
     ) {
-        Column(modifier = Modifier.align(Alignment.TopStart).padding(start = 48.dp, top = 32.dp, end = 200.dp)) {
+        val back=androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current
+        Box(Modifier.align(Alignment.TopStart).padding(start=16.dp,top=10.dp)){
+            nl.vanvrouwerff.iptv.ui.theme.BackChip { (back as? android.app.Activity)?.finish() }
+        }
+        Column(modifier = Modifier.align(Alignment.TopStart).padding(start = 72.dp, top = 16.dp, end = 240.dp)) {
             Text(
                 text = ui.title,
                 style = MaterialTheme.typography.headlineSmall.copy(
@@ -154,7 +158,7 @@ fun PlayerControlsOverlay(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .padding(horizontal = 48.dp, vertical = 28.dp)
+                .padding(horizontal = 22.dp, vertical = 17.dp)
                 .onPreviewKeyEvent { onInteraction(); false },
         ) {
             if (!ui.isLive && durationMs > 0L) {
@@ -318,13 +322,13 @@ private fun ControlButton(
         onClick = onClick,
         modifier = modifier.touchAction(onClick),
         colors = ButtonDefaults.colors(
-            containerColor = Color.White.copy(alpha = 0.12f),
+            containerColor = IptvPalette.SurfaceElevated.copy(alpha = 0.94f),
             contentColor = Color.White,
             focusedContainerColor = Color.White,
             focusedContentColor = IptvPalette.BackgroundDeep,
         ),
     ) {
-        Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(20.dp))
+        Icon(imageVector = icon, tint=androidx.tv.material3.LocalContentColor.current,contentDescription = null, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
         Text(text = label, maxLines = 1)
     }
@@ -349,7 +353,7 @@ internal fun formatRemaining(ms: Long): String {
     val totalMin = (ms / 60_000).coerceAtLeast(0)
     val h = totalMin / 60
     val m = totalMin % 60
-    return if (h > 0) "${h}u ${m}m" else "${m}m"
+    return if (h > 0) "${h}h ${m}m" else "${m}m"
 }
 
 private const val POLL_MS = 500L

@@ -14,22 +14,10 @@ class Entry: androidx.activity.ComponentActivity(){
  lateinit var box:LinearLayout
  fun row(label:String, action:()->Unit){
     val primary=box.childCount<=2 && !label.startsWith("More")
-    val density=resources.displayMetrics.density
     box.addView(Button(this).apply{
-        text=label;isAllCaps=false;textSize=16f
+        text=label
+        styleAction(primary)
         gravity=android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL
-        setPadding((20*density).toInt(),0,20,0)
-        minHeight=(48*density).toInt()
-        layoutParams=LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=(7*density).toInt()}
-        fun style(focus:Boolean){
-            background=android.graphics.drawable.GradientDrawable().apply{
-                cornerRadius=14*density
-                setColor(when{focus->0xfffafaff.toInt();primary->0xffff395b.toInt();else->0xff252e43.toInt()})
-            }
-            setTextColor(if(focus)0xff101627.toInt() else -1)
-        }
-        style(false)
-        setOnFocusChangeListener { _,focused->style(focused) }
         setOnClickListener{action()}
     })
  }
@@ -38,8 +26,8 @@ class Entry: androidx.activity.ComponentActivity(){
  override fun onCreate(state:Bundle?){
     super.onCreate(state)
     autoOpen=state==null
-    box=LinearLayout(this).apply{orientation=1;setPadding(58,34,58,36)}
-    setContentView(ScrollView(this).apply{addView(box);setBackgroundColor(0xff101627.toInt())})
+    box=LinearLayout(this).apply{orientation=1;setPadding(px(28),px(12),px(28),px(20))}
+    setContentView(ScrollView(this).apply{addView(box);background=android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,intArrayOf(0xff182a4b.toInt(),0xff090f1e.toInt()))})
  }
  override fun onSaveInstanceState(out:Bundle){out.putBoolean("opened",true);super.onSaveInstanceState(out)}
  override fun onResume(){
@@ -59,9 +47,10 @@ class Entry: androidx.activity.ComponentActivity(){
  private fun render(current:SourceConfig?){
     box.removeAllViews()
     fun heading(textValue:String,size:Float=16f){
-        box.addView(TextView(this).apply{text=textValue;textSize=size;setTextColor(0xff73e5ce.toInt());setPadding(14,18,0,12)})
+        box.addView(TextView(this).apply{text=textValue;textSize=size;setTextColor(if(size>18)-1 else 0xff70e6d0.toInt());setPadding(px(4),px(6),0,px(9))})
     }
-    heading("LumaFold    /    Subscriptions",24f)
+    heading("Subscriptions",24f)
+    if(current==null)heading("Connect your provider to start watching.")
     if(current!=null){
         heading("Last used   •   "+accounts.label(current))
         row("Open library"){library()}

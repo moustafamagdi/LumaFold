@@ -12,18 +12,18 @@ import androidx.compose.material3.MaterialTheme as M3MaterialTheme
 import androidx.compose.material3.darkColorScheme as m3DarkColorScheme
 
 object IptvPalette {
-    val BackgroundDeep = Color(0xFF0A0A0C)
-    val BackgroundLift = Color(0xFF141418)
-    val SurfaceLift = Color(0xFF1D1F26)
-    val SurfaceElevated = Color(0xFF262933)
-    val Accent = Color(0xFFFF3B5C)
-    val AccentSoft = Color(0xFFFF7A92)
-    val AccentDeep = Color(0xFF9E0031)
+    val BackgroundDeep = Color(0xFF090F1E)
+    val BackgroundLift = Color(0xFF101B31)
+    val SurfaceLift = Color(0xFF18253D)
+    val SurfaceElevated = Color(0xFF223451)
+    val Accent = Color(0xFF3363D9)
+    val AccentSoft = Color(0xFF70E6D0)
+    val AccentDeep = Color(0xFF233F79)
     val TextPrimary = Color(0xFFF4F4F6)
-    val TextSecondary = Color(0xFFB4B7C0)
+    val TextSecondary = Color(0xFFC3CEE1)
     // Lifted from #7A7E8A (~4.0:1 contrast on BackgroundDeep, WCAG AA borderline at 3m)
-    // to #9AA0AC (~6.4:1) so metadata lines in detail screens stay legible from the couch.
-    val TextTertiary = Color(0xFF9AA0AC)
+    // to #A4B4CE (~6.4:1) so metadata lines in detail screens stay legible from the couch.
+    val TextTertiary = Color(0xFFA4B4CE)
 }
 
 private val Scheme = darkColorScheme(
@@ -63,6 +63,8 @@ private val TvTypography = Typography(
 private val M3Scheme = m3DarkColorScheme(
     primary = IptvPalette.Accent,
     onPrimary = Color.White,
+    outline = Color(0xff7588a9),
+    secondaryContainer=IptvPalette.SurfaceElevated,
     surface = IptvPalette.SurfaceLift,
     onSurface = Color.White,
     surfaceVariant = IptvPalette.SurfaceElevated,

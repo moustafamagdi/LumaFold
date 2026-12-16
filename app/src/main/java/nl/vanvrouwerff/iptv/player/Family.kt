@@ -1,5 +1,6 @@
 package nl.vanvrouwerff.iptv.player
 import android.app.*
+import nl.vanvrouwerff.iptv.px
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.*
 import nl.vanvrouwerff.iptv.data.Channel
@@ -19,7 +20,18 @@ class Family(val a:Activity):Player.Listener{
  val actions=t("Skip|Mute|Hide|Hide + mute|Warn","تخطي|كتم|إخفاء|إخفاء وكتم|تحذير").split("|")
  val cats=t("Nudity|Sex|Intimacy|Dialogue|Violence|Gore|Disturbing|Sexual violence|Profanity|Drugs|Alcohol|Smoking|Horror|Other","عري|جنس|حميمية|حوار|عنف|دماء|مزعج|عنف جنسي|ألفاظ|مخدرات|كحول|تدخين|رعب|أخرى").split("|")
  val cover=View(a).apply{setBackgroundColor(0xff000000.toInt());visibility=8}
- val button=Button(a).apply{isAllCaps=false;setTextColor(-1);textSize=14f;setOnClickListener{menu()};onFocusChangeListener=View.OnFocusChangeListener{_,focus->setBackgroundColor(if(focus)0xff495ece.toInt() else 0xbb101a30.toInt())};setBackgroundColor(0xbb101a30.toInt())}
+ val button=Button(a).apply {
+    isAllCaps=false;textSize=14f;minHeight=a.px(44);maxWidth=a.resources.displayMetrics.widthPixels/2
+    setPadding(a.px(14),0,a.px(14),0);setOnClickListener{menu()}
+    fun style(focus:Boolean){
+        setTextColor(if(focus)0xff090f1e.toInt() else 0xffddf8ff.toInt())
+        background=android.graphics.drawable.GradientDrawable().apply {
+            cornerRadius=a.px(18).toFloat()
+            setColor(if(focus)0xff70e6d0.toInt() else 0xe617243e.toInt())
+        }
+    }
+    style(false);setOnFocusChangeListener{_,f->style(f)}
+ }
  val bar=object:View(a){
  override fun onDraw(c:android.graphics.Canvas){
  val d=p?.duration?:return
@@ -35,7 +47,7 @@ class Family(val a:Activity):Player.Listener{
  init{
  a.addContentView(cover,FrameLayout.LayoutParams(-1,-1))
  a.addContentView(bar,FrameLayout.LayoutParams(-1,7,Gravity.BOTTOM))
- a.addContentView(button,FrameLayout.LayoutParams(-2,-2,Gravity.TOP or Gravity.END))
+ a.addContentView(button,FrameLayout.LayoutParams(-2,-2,Gravity.TOP or Gravity.END).apply{topMargin=a.px(10);marginEnd=a.px(14)})
  }
  var p:ExoPlayer?=null
  var key=""
@@ -55,22 +67,10 @@ class Family(val a:Activity):Player.Listener{
  private fun allowed(scene:Scene)=sceneKind(scene.category)?.let { level(it)>0 } ?: true
  fun rebuild(){timeline=withCommunity(rows,community.filter(::allowed));bar.invalidate()}
  private fun categories(resume:Boolean){
-    val kinds=FilterKind.values()
-    val modes=listOf("Off","Standard","Sensitive")
-    val options=kinds.map { k->k.label+"   ·   "+modes[level(k)] }.toTypedArray()
-    val dialog=AlertDialog.Builder(a).setTitle("Filters • "+engines+"\nLast AI flag: "+recent)
-        .setItems(options,null).setPositiveButton("Done",null).create()
-    dialog.setOnDismissListener { if(resume)p?.play() }
-    dialog.show()
-    dialog.listView.setOnItemClickListener { parent,view,i,_ ->
-        val k=kinds[i]
-        val next=(level(k)+1) % (if(k.ordinal>=FilterKind.LANGUAGE.ordinal)2 else 3)
-        levels[k]=next
-        prefs.edit().putInt("filter."+k.name,next).apply()
-        options[i]=k.label+"   ·   "+modes[next]
-        (view as? TextView)?.text=options[i]
-        (parent.adapter as? BaseAdapter)?.notifyDataSetChanged()
+    nl.vanvrouwerff.iptv.showCategories(a){
+        for(k in FilterKind.values())levels[k]=prefs.getInt("filter."+k.name,1)
         resetSamples();rebuild();tick()
+        if(resume)p?.play()
     }
  }
  var volume:Float?=null
@@ -240,16 +240,16 @@ class Family(val a:Activity):Player.Listener{
  cover.visibility=if(block||seeking||e.cover||e.seek>pos)0 else 8
  if(block||speech||seeking||e.mute||e.seek>pos){if(volume==null)volume=q.volume;q.volume=0f}
  else{volume?.let{q.volume=it};volume=null}
- val label=(if(enabled)t("Family","العائلة") else t("Off","متوقف"))+"  •  "+(if(timeline.isEmpty())"No times" else t("Partial","جزئي")+" $count/${timeline.size}")+"  "+e.warning+(if(enabled && vod && status.isNotEmpty())" • "+when { block->"Visual block";speech->"Subtitle mute";else->status } else "")+
-    when {
-        community.isEmpty() || !enabled -> ""
-        q.isCurrentMediaItemLive -> " • Live: auto off"
-        q.duration<=0 -> " • Checking runtime"
-        kotlin.math.abs(q.duration-community.first().duration)>2000 -> " • Version mismatch"
-        !q.isCurrentMediaItemSeekable -> " • Hide + mute"
-        community.none { it.action==0 && allowed(it) } -> " • Warnings only"
-        else -> " • Auto Skip (unverified)"
-    }
+ val summary=when {
+    !enabled -> "Filters off"
+    block -> "Visual block"
+    speech -> "Subtitle mute"
+    e.warning.isNotEmpty() -> e.warning
+    community.isNotEmpty() && q.duration>0 && kotlin.math.abs(q.duration-community.first().duration)>2000 -> "Version mismatch"
+    timeline.isEmpty() -> "No timestamps"
+    else -> "Partial · $count/${timeline.size}"
+ }
+ val label="Family  ·  $summary"
  if(e.warning.isNotEmpty() && e.warning!=lastNotice && enabled)reveal()
  lastNotice=e.warning
  bar.visibility=button.visibility
@@ -263,8 +263,8 @@ class Family(val a:Activity):Player.Listener{
  q.pause()
  val previews=community.filter { it.action==0 && allowed(it) }
  val prefetch=prefs.getBoolean("ahead",true)
- val choices=listOf(if(enabled)t("Disable filters everywhere","تعطيل") else t("Enable filters everywhere","تفعيل"),t("Mark start","تحديد البداية"),t("Mark end & edit","تحديد النهاية وتحرير"),t("Add interval","إضافة فترة"),t("Offset / padding","الإزاحة والهامش"),t("Export JSON","تصدير"),t("Import JSON","استيراد"),if(prefetch)"Disable look-ahead • uses extra data" else "Enable look-ahead • uses extra data")+rows.map{"${it.start} – ${it.end}  ${it.category} • ${actions[it.action]}"} + previews.map { "Preview skip • ${stamp(it.start)} • ${it.category}" }
- AlertDialog.Builder(a).setTitle((if(enabled && rating.isNotBlank())rating+"\n" else "")+"$now ms   /   "+t("Partial only","تغطية جزئية")+"   •   $mark").setItems(choices.toTypedArray()){_,i->
+ val choices=listOf(if(enabled)t("Disable filters everywhere","تعطيل") else t("Enable filters everywhere","تفعيل"),t("Mark start","تحديد البداية"),t("Mark end & edit","تحديد النهاية وتحرير"),t("Add interval","إضافة فترة"),t("Offset / padding","الإزاحة والهامش"),t("Export JSON","تصدير"),t("Import JSON","استيراد"),if(prefetch)"Disable look-ahead • uses extra data" else "Enable look-ahead • uses extra data")+rows.map{"${stamp(it.start)} – ${stamp(it.end)}  ${it.category} • ${actions[it.action]}"} + previews.map { "Preview skip • ${stamp(it.start)} • ${it.category}" }
+ AlertDialog.Builder(a).setTitle((if(enabled && rating.isNotBlank())rating+"\n" else "")+"Family   ·   "+stamp(now).substringBefore(".")+(if(mark>=0)"   Start "+stamp(mark).substringBefore(".") else "")+"\n"+(if(enabled)listOf(status,"Partial coverage",if(recent!="None")"Last flag: "+recent else "").filter{it.isNotBlank()}.joinToString("  ·  ") else "Filtering off")).setItems(choices.toTypedArray()){_,i->
  when(i){
  0->{
     enabled=!enabled
@@ -300,31 +300,32 @@ class Family(val a:Activity):Player.Listener{
  return EditText(a).apply{inputType=4098;setText(n.toString());box.addView(this)}
  }
  fun settings(){
- val box=LinearLayout(a).apply{orientation=1}
+ val box=LinearLayout(a).apply{orientation=1;setPadding(a.px(20),8,a.px(20),8)}
  val o=field(box,t("Title offset ±ms","الإزاحة"),offset)
  val b=field(box,t("Global padding ms","الهامش"),pad)
- AlertDialog.Builder(a).setView(ScrollView(a).apply{addView(box)}).setPositiveButton("OK"){_,_->
+ AlertDialog.Builder(a).setTitle("Timing adjustments").setView(ScrollView(a).apply{addView(box)}).setPositiveButton("OK"){_,_->
  offset=(o.text.toString().toLongOrNull()?:0L).coerceIn(-600000,600000)
  pad=(b.text.toString().toLongOrNull()?:0L).coerceIn(0,5000)
  prefs.edit().putLong(key+"o",offset).putLong("pad",pad).apply();bar.invalidate();tick()
  }.show()
  }
  fun edit(i:Int,s:Scene){
- val box=LinearLayout(a).apply{orientation=1;setPadding(24,4,24,4)}
+ val box=LinearLayout(a).apply{orientation=1;setPadding(a.px(20),4,a.px(20),4)}
  fun spin(items:List<String>,index:Int)=Spinner(a).apply{adapter=ArrayAdapter(a,android.R.layout.simple_spinner_dropdown_item,items);setSelection(index.coerceAtLeast(0));box.addView(this)}
+ box.addView(TextView(a).apply{text="Action, category and severity";setTextColor(0xff70e6d0.toInt())})
  val act=spin(actions,s.action)
  val cat=spin(cats,cats.indexOf(s.category))
  val sev=spin((1..5).map{t("Severity ","الشدة ")+it},s.severity-1)
  val start=field(box,t("Start ms","البداية"),s.start)
  val end=field(box,t("End ms","النهاية"),s.end)
- val dlg=AlertDialog.Builder(a).setView(ScrollView(a).apply{addView(box)}).setPositiveButton(t("Save","حفظ")){_,_->
+ val dlg=AlertDialog.Builder(a).setTitle(if(i<0)"Add scene" else "Edit scene").setView(ScrollView(a).apply{addView(box)}).setPositiveButton(t("Save","حفظ")){_,_->
  val x=start.text.toString().toLongOrNull()?:-1
  val y=end.text.toString().toLongOrNull()?:-1
  if(x in 0..86400000L && y in (x+1)..86400000L){
  save(rows.filterIndexed{k,_->k!=i}+Scene(x,y,act.selectedItemPosition,cat.selectedItem.toString(),sev.selectedItemPosition+1,p!!.duration.coerceAtLeast(0)));mark=-1
  }else Toast.makeText(a,"Invalid interval",0).show()
  }.setNeutralButton(t("Preview","معاينة")){_,_->p?.seekTo((s.start+offset-pad-2000).coerceAtLeast(0));p?.play()}
- if(i>=0)dlg.setNegativeButton(t("Delete","حذف")){_,_->save(rows.filterIndexed{k,_->k!=i})}
+ if(i>=0)dlg.setNegativeButton("Delete"){_,_->AlertDialog.Builder(a).setMessage("Delete this scene?").setPositiveButton("Delete"){_,_->save(rows.filterIndexed{k,_->k!=i})}.setNegativeButton("Cancel",null).show()}
  dlg.show()
  }
 }

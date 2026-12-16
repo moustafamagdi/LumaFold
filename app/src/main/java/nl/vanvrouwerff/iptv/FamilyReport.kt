@@ -19,20 +19,21 @@ fun showFamilyReport(context: Context, report: String? = null, demo: Boolean = f
     val info = runCatching { Json.parseToJsonElement(report.orEmpty()).jsonObject["info"]?.jsonObject }.getOrNull()
     fun field(name:String) = (info?.get(name) as? JsonPrimitive)?.contentOrNull
     val original = if (demo) "12" else field("tmdb_id").orEmpty()
-    val box = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; setPadding(28,10,28,18) }
+    val box = LinearLayout(context).apply { orientation=LinearLayout.VERTICAL; setPadding(context.px(20),10,context.px(20),18) }
     fun label(value:String) = TextView(context).apply { text = value; textSize=16f; box.addView(this) }
     fun button(value:String, action:()->Unit) = Button(context).apply {
-        text=value; isAllCaps=false; setOnClickListener { action() }; box.addView(this)
+        text=value; styleAction(value=="Check content warnings"); setOnClickListener { action() }; box.addView(this)
     }
     fun link(value:String,url:String) = button(value) {
         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url))) }
             .onFailure { Toast.makeText(context,url,Toast.LENGTH_LONG).show() }
     }
     label(if (demo) "Try Finding Nemo (12) or Titanic (597)." else "Provider rating: "+(field("rating_mpaa") ?: field("age") ?: "Unknown"))
+    label("TMDB movie ID").apply { textSize=13f;setTextColor(0xff70e6d0.toInt()) }
     val id = EditText(context).apply {
         inputType=2; hint="TMDB movie ID"; setText(original); box.addView(this)
     }
-    val output=TextView(context).apply { textSize=17f; setPadding(0,12,0,16); setTextIsSelectable(true) }
+    val output=TextView(context).apply { textSize=15f; setTextColor(0xffc3cee1.toInt()); setPadding(0,12,0,16); setTextIsSelectable(true) }
     val store=context.getSharedPreferences("family",0)
     val storageKey=movie?.streamUrl?.let { communityKey(it,movie.name) }
     var plan: SkipPlan? = null
@@ -91,6 +92,7 @@ fun showFamilyReport(context: Context, report: String? = null, demo: Boolean = f
             } finally { check.isEnabled=true; id.isEnabled=true }
         }
     }
+    box.addView(output)
     enable=button("Review and save custom timing plan") {
         val candidate=plan ?: return@button
         val target=storageKey ?: return@button
@@ -113,7 +115,6 @@ fun showFamilyReport(context: Context, report: String? = null, demo: Boolean = f
         renderButtons()
     }
     renderButtons()
-    box.addView(output)
     box.addView(extra)
     output.text="Xtream movie skips are automatic when matched. Family → Disable filters everywhere stops all filtering. On request, public movie IDs go to Wikidata and GitHub, plus MediaBleach if configured. No IPTV credentials or stream URLs."
     val keyStatus=label("")

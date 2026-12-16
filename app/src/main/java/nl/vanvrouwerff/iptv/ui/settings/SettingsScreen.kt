@@ -1,4 +1,6 @@
 package nl.vanvrouwerff.iptv.ui.settings
+import nl.vanvrouwerff.iptv.ui.theme.*
+import nl.vanvrouwerff.iptv.ui.theme.*
 
 import nl.vanvrouwerff.iptv.touchAction
 import androidx.activity.compose.BackHandler
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -42,7 +45,7 @@ import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
-import androidx.tv.material3.Text
+import androidx.compose.material3.Text
 import nl.vanvrouwerff.iptv.R
 import nl.vanvrouwerff.iptv.ui.parental.PinPad
 import nl.vanvrouwerff.iptv.data.settings.SourceTestResult
@@ -58,6 +61,8 @@ fun SettingsScreen(
     vm: SettingsViewModel = viewModel(),
 ) {
     val state by vm.state.collectAsState()
+    var page by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
+    val ctx=androidx.compose.ui.platform.LocalContext.current
     var pinDialog by remember { mutableStateOf(false) }
 
     // BACK goes back without saving — matches the "Terug"-labelled button below, so the
@@ -69,20 +74,41 @@ fun SettingsScreen(
         Column(
             modifier = Modifier
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(28.dp),
+                .padding(horizontal = gutter, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)){
+            BackChip(onBack)
             Text(
                 stringResource(R.string.settings_screen_title),
                 style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
                 color = IptvPalette.TextPrimary,
             )
 
-            SettingsSection(title = stringResource(R.string.settings_section_source)) {
+            }
+            Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                listOf("Provider","Playback","Family","Refresh","Profiles","About").forEachIndexed { index,label ->
+                    SegmentPill(label,page==index){page=index}
+                }
+            }
+            if(page==2)SettingsSection(title="Family filtering"){
+                Text("Choose how to handle sensitive scenes. Coverage is partial and automatic detection can miss scenes.",color=IptvPalette.TextSecondary)
+                val family=remember { ctx.getSharedPreferences("family",0) }
+                var active by remember { mutableStateOf(family.getBoolean("enabled",true)) }
+                var ahead by remember { mutableStateOf(family.getBoolean("ahead",true)) }
+                SwitchRow("Automatic filtering","Applies across all profiles",active){
+                    active=!active;family.edit().putBoolean("enabled",active).apply()
+                }
+                androidx.compose.material3.Button(onClick={nl.vanvrouwerff.iptv.showCategories(ctx)}){Text("Filter categories",color=Color.White)}
+                SwitchRow("Look-ahead","Checks upcoming frames on supported video. Uses extra data.",ahead){
+                    ahead=!ahead;family.edit().putBoolean("ahead",ahead).apply()
+                }
+            }
+            if(page==0)SettingsSection(title = stringResource(R.string.settings_section_source)) {
                 SourceSection(state = state, vm = vm, onSaved = onSaved, onBack = onBack)
             }
 
-            SettingsSection(title = stringResource(R.string.settings_section_display)) {
+            if(page==1)SettingsSection(title = stringResource(R.string.settings_section_display)) {
                 SwitchRow(
                     title = stringResource(R.string.settings_trailers_title),
                     body = stringResource(R.string.settings_trailers_body),
@@ -118,7 +144,7 @@ fun SettingsScreen(
                 )
             }
 
-            SettingsSection(title = stringResource(R.string.settings_section_refresh)) {
+            if(page==3)SettingsSection(title = stringResource(R.string.settings_section_refresh)) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -175,7 +201,7 @@ fun SettingsScreen(
                 }
             }
 
-            SettingsSection(title = stringResource(R.string.profiles_title)) {
+            if(page==4)SettingsSection(title = stringResource(R.string.profiles_title)) {
                 Text(
                     stringResource(R.string.profiles_body),
                     style = MaterialTheme.typography.bodyMedium,
@@ -209,7 +235,7 @@ fun SettingsScreen(
 
             // About + required attributions. The TMDB disclaimer wording is dictated by
             // their API terms of use.
-            SettingsSection(title = stringResource(R.string.about_title)) {
+            if(page==5)SettingsSection(title = stringResource(R.string.about_title)) {
                 listOf(
                     R.string.about_open_source,
                     R.string.about_tmdb_credit,
@@ -245,6 +271,7 @@ private fun SourceSection(
     onSaved: () -> Unit,
     onBack: () -> Unit,
 ) {
+    var reveal by remember { mutableStateOf(false) }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         SegmentPill(
             label = stringResource(R.string.settings_source_m3u),
@@ -291,14 +318,16 @@ private fun SourceSection(
             OutlinedTextField(
                 value = state.password,
                 trailingIcon = {
-                    if (state.password.isNotEmpty()) androidx.compose.material3.TextButton(onClick = { vm.setPassword("") }) {
-                        androidx.compose.material3.Text("Clear", color = Color.White)
+                    if (state.password.isNotEmpty()) Row {
+                    androidx.compose.material3.TextButton(onClick={reveal=!reveal}){ Text(if(reveal)"Hide" else "Show",color=IptvPalette.AccentSoft) }
+                    androidx.compose.material3.TextButton(onClick = { reveal=false;vm.setPassword("") }) {
+                        androidx.compose.material3.Text("Clear", color = Color.White) }
                     }
                 },
                 onValueChange = vm::setPassword,
                 label = { androidx.compose.material3.Text(stringResource(R.string.settings_xtream_pass)) },
                 singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
+                visualTransformation = if(reveal)androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 modifier = Modifier.width(720.dp),
             )
@@ -316,12 +345,12 @@ private fun SourceSection(
     }
 
     state.validationError?.let {
-        Text(text = it, style = MaterialTheme.typography.bodyMedium, color = IptvPalette.Accent)
+        Text(text = it, style = MaterialTheme.typography.bodyMedium, color = Color(0xffff9f9f))
     }
 
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        androidx.compose.material3.Button(onClick = { vm.save(onSaved) }) { Text(stringResource(R.string.settings_save)) }
-        androidx.compose.material3.Button(onClick = vm::testConnection) {
+        androidx.compose.material3.Button(enabled=!state.saving,onClick = { vm.save(onSaved) }) { Text(stringResource(R.string.settings_save)) }
+        androidx.compose.material3.Button(enabled=!state.testing,onClick = vm::testConnection) {
             Text(stringResource(if (state.testing) R.string.settings_testing else R.string.settings_test))
         }
         // Label matches BackHandler above — "Terug" is unambiguous about whether edits are
@@ -367,18 +396,11 @@ private fun formatCount(n: Int): String =
 
 @Composable
 private fun SettingsSection(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxWidth().background(IptvPalette.BackgroundLift,RoundedCornerShape(20.dp)).padding(18.dp),verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
             text = title,
             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
             color = IptvPalette.TextPrimary,
-        )
-        Box(
-            modifier = Modifier
-                .width(56.dp)
-                .height(3.dp)
-                .clip(RoundedCornerShape(2.dp))
-                .background(IptvPalette.Accent),
         )
         content()
     }
@@ -409,7 +431,7 @@ internal fun SwitchRow(title: String, body: String?, checked: Boolean, onToggle:
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleSmall)
+                Text(title, color=IptvPalette.TextPrimary, style = MaterialTheme.typography.titleSmall)
                 body?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = IptvPalette.TextSecondary)
                 }
@@ -464,7 +486,7 @@ private fun ChoiceRow(title: String, value: String, onClick: () -> Unit) {
             modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            Text(title, color=IptvPalette.TextPrimary, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
             Text(
                 text = "$value  ›",
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
@@ -489,7 +511,7 @@ private fun SegmentPill(label: String, selected: Boolean, onClick: () -> Unit) {
         Text(
             label,
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-            modifier = Modifier.padding(horizontal = 22.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp),
         )
     }
 }

@@ -1,4 +1,5 @@
 package nl.vanvrouwerff.iptv.ui.detail
+import nl.vanvrouwerff.iptv.ui.theme.*
 
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -86,11 +87,7 @@ fun DetailScaffold(
                 modifier = Modifier.fillMaxSize().scale(backdropScale),
             )
         } else {
-            Box(
-                modifier = Modifier.fillMaxSize().background(
-                    Brush.linearGradient(listOf(IptvPalette.AccentDeep, IptvPalette.BackgroundDeep)),
-                ),
-            )
+            CoverArt(title,Modifier.fillMaxSize())
         }
         // Readability scrims: dark on the left where the text sits, and a fade into the
         // page background at the bottom so the sections underneath read against black.
@@ -119,12 +116,16 @@ fun DetailScaffold(
             contentPadding = PaddingValues(bottom = 48.dp),
         ) {
             item(key = "__header__") {
-                Box(modifier = Modifier.fillMaxWidth().height(if (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480) 264.dp else DETAIL_HEADER_HEIGHT)) {
+                Box(modifier = Modifier.fillMaxWidth().height(if (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480) 226.dp else DETAIL_HEADER_HEIGHT)) {
+                    val back=androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current
+                    Box(Modifier.align(Alignment.TopStart).padding(start=gutter,top=10.dp)){
+                        BackChip { back?.onBackPressedDispatcher?.onBackPressed() }
+                    }
                     Column(
                         modifier = Modifier
                             .align(Alignment.BottomStart)
                             .fillMaxWidth()
-                            .padding(start = DETAIL_H_PADDING, end = 32.dp, bottom = 24.dp),
+                            .padding(start = DETAIL_H_PADDING, end = 32.dp, bottom = 16.dp),
                     ) {
                         Column(modifier = Modifier.fillMaxWidth(0.66f)) {
                             eyebrow?.let {
@@ -142,11 +143,11 @@ fun DetailScaffold(
                             }
                             Text(
                                 text = title,
-                                style = MaterialTheme.typography.displaySmall.copy(
+                                style = (if(compactScreen) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.displaySmall).copy(
                                     fontWeight = FontWeight.ExtraBold,
                                     color = IptvPalette.TextPrimary,
                                 ),
-                                maxLines = 2,
+                                maxLines = if(compactScreen)1 else 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
                             if (!meta.isNullOrBlank()) {
@@ -165,9 +166,9 @@ fun DetailScaffold(
                         }
                         Spacer(Modifier.height(18.dp))
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal=5.dp,vertical=4.dp),
                             content = actions,
                         )
                     }
@@ -245,6 +246,6 @@ fun FocusableTextBlock(text: String, footer: List<String> = emptyList()) {
     }
 }
 
-val DETAIL_HEADER_HEIGHT = 400.dp
-val DETAIL_H_PADDING = 64.dp
+val DETAIL_HEADER_HEIGHT = 340.dp
+val DETAIL_H_PADDING = 28.dp
 

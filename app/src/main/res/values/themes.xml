@@ -1,5 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Iptv" parent="android:Theme.DeviceDefault.NoActionBar" />
-    <style name="Theme.Iptv.Player" parent="android:Theme.DeviceDefault.NoActionBar.Fullscreen" />
+    <style name="Theme.Iptv" parent="android:Theme.Material.NoActionBar">
+        <item name="android:colorAccent">#70E6D0</item>
+        <item name="android:windowBackground">#090F1E</item>
+        <item name="android:statusBarColor">#090F1E</item>
+        <item name="android:navigationBarColor">#090F1E</item>
+        <item name="android:alertDialogTheme">@style/LumaDialog</item>
+    </style>
+    <style name="Theme.Iptv.Player" parent="Theme.Iptv">
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowBackground">#000000</item>
+    </style>
+    <style name="LumaDialog" parent="android:Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">#70E6D0</item>
+        <item name="android:colorBackground">#18253D</item>
+        <item name="android:windowBackground">@drawable/dialog_background</item>
+        <item name="android:windowMinWidthMajor">60%</item>
+        <item name="android:windowMinWidthMinor">88%</item>
+        <item name="android:colorControlHighlight">#663363D9</item>
+    </style>
 </resources>

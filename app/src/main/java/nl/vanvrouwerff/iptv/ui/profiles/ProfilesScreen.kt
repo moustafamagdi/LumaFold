@@ -1,4 +1,5 @@
 package nl.vanvrouwerff.iptv.ui.profiles
+import nl.vanvrouwerff.iptv.ui.theme.*
 
 import nl.vanvrouwerff.iptv.touchAction
 import androidx.activity.compose.BackHandler
@@ -67,13 +68,13 @@ fun ProfilesScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 48.dp, vertical = 32.dp),
+                    .padding(horizontal = gutter, vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = stringResource(R.string.profiles_title),
-                        style = MaterialTheme.typography.headlineLarge.copy(
+                        style = MaterialTheme.typography.headlineSmall.copy(
                             color = IptvPalette.TextPrimary,
                             fontWeight = FontWeight.Black,
                         ),
@@ -206,7 +207,7 @@ private fun ProfileRowCard(
                 Spacer(Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = row.name,
+                        text = row.name.replace("Hoofdprofiel","Main profile"),
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.SemiBold,
                         ),

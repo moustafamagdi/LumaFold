@@ -1,4 +1,5 @@
 package nl.vanvrouwerff.iptv.ui.seriesdetail
+import nl.vanvrouwerff.iptv.ui.theme.*
 
 import nl.vanvrouwerff.iptv.touchAction
 import androidx.activity.compose.BackHandler
@@ -147,7 +148,7 @@ private fun DetailBody(
                     modifier = Modifier.padding(start = 8.dp, end = 14.dp, top = 4.dp, bottom = 4.dp),
                 )
             }
-            androidx.compose.material3.Button(onClick = diagnostics) { androidx.compose.material3.Text("Series Diagnostics") }
+            androidx.compose.material3.OutlinedButton(onClick = diagnostics) { androidx.compose.material3.Text("Diagnostics",color=IptvPalette.AccentSoft) }
             nl.vanvrouwerff.iptv.ui.detail.DetailActionButton(
                 icon = if (state.isFavorite) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
                 label = stringResource(R.string.rail_my_list),
@@ -241,7 +242,7 @@ private fun EpisodesBlock(
     // show several episodes at once on a 540dp screen.
     LazyColumn(
         state = episodeListState,
-        modifier = Modifier.fillMaxWidth().height(EPISODE_LIST_HEIGHT),
+        modifier = Modifier.fillMaxWidth().height(if(compactScreen)minOf(250.dp, (episodes.size*96).dp) else EPISODE_LIST_HEIGHT),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         contentPadding = PaddingValues(vertical = 4.dp, horizontal = 4.dp),
     ) {
@@ -450,7 +451,7 @@ private fun formatSecs(secs: Long): String {
     if (secs <= 0) return ""
     val h = secs / 3600
     val m = (secs % 3600) / 60
-    return if (h > 0) "${h}u ${m}m" else "${m}m"
+    return if (h > 0) "${h}h ${m}m" else "${m}m"
 }
 
 @OptIn(ExperimentalTvMaterial3Api::class)

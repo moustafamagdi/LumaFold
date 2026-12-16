@@ -218,6 +218,7 @@ class PlayerActivity : ComponentActivity() {
                         tracksSnapshot = tracksSnapshot,
                         controllerVisible = controlsVisible,
                         controls = controlsUi(),
+                        onCloseTracks = { tracksOverlayVisible=false;showControls() },
                         onToggleControls = { if(controlsVisible)hideControls() else showControls() },
                         onPlayPause = { togglePlayPause();bumpControlsTimer() },
                         onSeekBy = { seekBy(it);bumpControlsTimer() },

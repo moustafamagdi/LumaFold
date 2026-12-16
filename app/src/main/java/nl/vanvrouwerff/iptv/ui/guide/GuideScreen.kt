@@ -1,4 +1,5 @@
 package nl.vanvrouwerff.iptv.ui.guide
+import nl.vanvrouwerff.iptv.ui.theme.*
 
 import nl.vanvrouwerff.iptv.touchAction
 import nl.vanvrouwerff.iptv.data.DisplayNames
@@ -77,9 +78,11 @@ fun GuideScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 48.dp, vertical = 20.dp),
+                .padding(horizontal = gutter, vertical = 12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                BackChip(onBack)
+                Spacer(Modifier.width(12.dp))
                 Text(
                     text = stringResource(R.string.guide_title),
                     style = MaterialTheme.typography.headlineSmall.copy(
@@ -90,7 +93,7 @@ fun GuideScreen(
                 if (!state.loading && state.fromMs > 0L) {
                     Spacer(Modifier.width(20.dp))
                     Text(
-                        text = dayLabel(state.fromMs),
+                        text = if(compactScreen)"" else dayLabel(state.fromMs),
                         style = MaterialTheme.typography.titleMedium,
                         color = IptvPalette.TextSecondary,
                     )

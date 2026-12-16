@@ -16,7 +16,8 @@ class PlayerControlsFormatTest {
     fun formatsClockAndRemaining() {
         assertEquals("4:05", formatClock(245_000))
         assertEquals("1:02:03", formatClock(3_723_000))
-        assertEquals("1u 12m", formatRemaining(72L * 60_000))
+        assertEquals("1h 12m", formatRemaining(72L * 60_000))
         assertEquals("9m", formatRemaining(9L * 60_000 + 30_000))
     }
 }
+

@@ -1,4 +1,5 @@
 package nl.vanvrouwerff.iptv.ui.parental
+import nl.vanvrouwerff.iptv.ui.theme.*
 
 import nl.vanvrouwerff.iptv.touchAction
 import android.view.KeyEvent
@@ -96,7 +97,7 @@ fun PinPad(
                 style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
                 color = IptvPalette.TextPrimary,
             )
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(if(compactScreen)6.dp else 18.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 repeat(PIN_LENGTH) { i ->
                     Box(
@@ -107,20 +108,20 @@ fun PinPad(
                     )
                 }
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(if(compactScreen)3.dp else 10.dp))
             Text(
                 text = error ?: " ",
                 style = MaterialTheme.typography.bodyMedium,
                 color = IptvPalette.AccentSoft,
             )
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(if(compactScreen)3.dp else 10.dp))
             val rows = listOf(listOf('1', '2', '3'), listOf('4', '5', '6'), listOf('7', '8', '9'), listOf(null, '0', '⌫'))
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(if(compactScreen)4.dp else 10.dp)) {
                 rows.forEachIndexed { r, row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         row.forEachIndexed { c, key ->
                             if (key == null) {
-                                Spacer(Modifier.size(72.dp))
+                                Spacer(Modifier.size(if(compactScreen)46.dp else 68.dp))
                             } else {
                                 PadKey(
                                     label = key.toString(),
@@ -152,7 +153,7 @@ private fun PadKey(label: String, modifier: Modifier, onClick: () -> Unit) {
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
         modifier = modifier.touchAction(onClick)
-            .size(72.dp)
+            .size(if(compactScreen)46.dp else 68.dp)
             .onFocusChanged { focused = it.isFocused }
             .tvFocus(focused, shape, FocusStyle.ChipScale),
     ) {

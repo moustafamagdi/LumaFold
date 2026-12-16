@@ -1,4 +1,5 @@
 package nl.vanvrouwerff.iptv.ui.categories
+import nl.vanvrouwerff.iptv.ui.theme.*
 
 import nl.vanvrouwerff.iptv.data.DisplayNames
 import androidx.activity.compose.BackHandler
@@ -79,8 +80,10 @@ fun CategoriesScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(IptvPalette.BackgroundDeep)
-            .padding(horizontal = 48.dp, vertical = 24.dp),
+            .padding(horizontal = gutter, vertical = 12.dp),
     ) {
+        Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically,horizontalArrangement=androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)){
+        BackChip(onBack)
         Text(
             text = stringResource(R.string.categories_title, stringResource(titleRes)),
             style = MaterialTheme.typography.headlineSmall.copy(
@@ -88,7 +91,8 @@ fun CategoriesScreen(
                 color = IptvPalette.TextPrimary,
             ),
         )
-        Spacer(Modifier.height(16.dp))
+        }
+        Spacer(Modifier.height(12.dp))
         Row(modifier = Modifier.fillMaxSize()) {
             val selectedIndex = state.categories.indexOf(state.selected).coerceAtLeast(0)
             val listState = remember(state.categories.isNotEmpty()) {
@@ -97,7 +101,7 @@ fun CategoriesScreen(
             LazyColumn(
                 state = listState,
                 modifier = Modifier
-                    .width(300.dp)
+                    .width(if(compactScreen)212.dp else 288.dp)
                     .fillMaxHeight()
                     .background(IptvPalette.SurfaceElevated, RoundedCornerShape(14.dp))
                     .padding(vertical = 8.dp),

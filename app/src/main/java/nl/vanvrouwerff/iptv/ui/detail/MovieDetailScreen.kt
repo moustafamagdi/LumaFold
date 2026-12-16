@@ -1,4 +1,5 @@
 package nl.vanvrouwerff.iptv.ui.detail
+import nl.vanvrouwerff.iptv.ui.theme.*
 
 import nl.vanvrouwerff.iptv.touchAction
 import android.content.Intent
@@ -164,7 +165,7 @@ private fun DetailBody(
                 )
             }
             androidx.compose.material3.Button(onClick = { nl.vanvrouwerff.iptv.showFamilyReport(context, state.report, movie = channel) }) { androidx.compose.material3.Text("Family Report") }
-            androidx.compose.material3.Button(onClick = diagnostics) { androidx.compose.material3.Text("Movie Diagnostics") }
+            androidx.compose.material3.OutlinedButton(onClick = diagnostics) { androidx.compose.material3.Text("Diagnostics",color=IptvPalette.AccentSoft) }
             if (resumable) {
                 DetailActionButton(
                     icon = Icons.Filled.Replay,
@@ -400,8 +401,8 @@ private fun formatRemaining(remainingMs: Long): String {
     val h = totalMinutes / 60
     val m = totalMinutes % 60
     return when {
-        h >= 1 && m > 0 -> "${h}u ${m}min"
-        h >= 1 -> "${h}u"
+        h >= 1 && m > 0 -> "${h}h ${m}min"
+        h >= 1 -> "${h}h"
         else -> "${m}min"
     }
 }

@@ -1,4 +1,6 @@
 package nl.vanvrouwerff.iptv.ui.channels
+import nl.vanvrouwerff.iptv.ui.theme.*
+import nl.vanvrouwerff.iptv.ui.theme.*
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -46,7 +48,6 @@ import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -123,7 +124,7 @@ private const val KEN_BURNS_CYCLE_MS: Int = 12_000
 private const val HERO_TRAILER_DELAY_MS: Long = 2_500L
 
 /** Leaves the title of the first rail and the top of its cards visible on a 540dp screen. */
-private val HERO_HEIGHT = 340.dp
+private val HERO_HEIGHT = 300.dp
 
 private const val HERO_SWAP_FOCUS_DELAY_MS: Long = 650L
 
@@ -335,6 +336,7 @@ private fun NetflixLayout(
             },
     ) {
         TopBar(
+            manage={onSetManaging(true)},
             selected = state.selectedType,
             onSelect = onSelectType,
             onOpenSettings = onOpenSettings,
@@ -389,7 +391,6 @@ private fun NetflixLayout(
                                 onSearchChange = onSearchChange,
                                 onRememberSearch = onRememberSearch,
                                 onClearRecents = onClearRecents,
-                                onStartManaging = { onSetManaging(true) }.takeIf { type == ContentType.TV },
                                 onSeeAll = { category -> onOpenCategories(type, category) },
                                 onContextMenu = { contextTarget = it },
                             )
@@ -463,7 +464,7 @@ private fun KeyHintStrip(
     }
     Row(
         modifier = modifier
-            .padding(horizontal = 48.dp, vertical = 12.dp)
+            .padding(horizontal = gutter, vertical = 12.dp)
             .clip(RoundedCornerShape(999.dp))
             .background(IptvPalette.SurfaceElevated.copy(alpha = 0.65f))
             .padding(horizontal = 16.dp, vertical = 8.dp),
@@ -500,7 +501,6 @@ private fun RailsView(
     onSearchChange: (String) -> Unit,
     onRememberSearch: () -> Unit = {},
     onClearRecents: () -> Unit = {},
-    onStartManaging: (() -> Unit)? = null,
     onSeeAll: (String) -> Unit = {},
     onContextMenu: (Channel) -> Unit = {},
 ) {
@@ -513,31 +513,9 @@ private fun RailsView(
         ?: R.string.channels_empty
 
     Column(modifier = Modifier.fillMaxSize()) {
-        if (searchVisible || onStartManaging != null) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 48.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (searchVisible) {
-                    SearchBar(
-                        query = state.searchQuery,
-                        onQueryChange = onSearchChange,
-                        onClose = onCloseSearch,
-                        modifier = Modifier.weight(1f),
-                    )
-                } else {
-                    Spacer(Modifier.weight(1f))
-                }
-                if (onStartManaging != null) {
-                    Spacer(Modifier.width(12.dp))
-                    Button(modifier = Modifier.touchAction(onStartManaging), onClick = onStartManaging) {
-                        Text(
-                            stringResource(R.string.favorites_manage),
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        )
-                    }
-                }
-            }
+        if(searchVisible){
+            SearchBar(query=state.searchQuery,onQueryChange=onSearchChange,onClose=onCloseSearch,
+                modifier=Modifier.fillMaxWidth().padding(horizontal=gutter))
         }
 
         if (searchVisible && !state.isSearching && state.recentSearches.isNotEmpty()) {
@@ -736,9 +714,10 @@ private fun SearchBar(
                 }
             },
         )
+        if(query.isNotBlank())TabPill("Clear",false,{onQueryChange("")})
         Button(modifier = Modifier.touchAction(onClose), onClick = onClose) {
             Text(
-                stringResource(R.string.search_clear),
+                "Close",
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
             )
         }
@@ -760,7 +739,7 @@ private fun VoiceSearchButton(onClick: () -> Unit) {
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.06f),
     ) {
         Icon(
-            imageVector = Icons.Filled.Mic,
+            imageVector = Icons.Filled.Mic, tint=Color.White,
             contentDescription = stringResource(R.string.icon_desc_voice),
             modifier = Modifier.padding(10.dp).size(22.dp),
         )
@@ -777,7 +756,7 @@ private fun RecentSearchChips(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 48.dp, vertical = 4.dp),
+            .padding(horizontal = gutter, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -860,7 +839,7 @@ private fun SearchResultsView(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 48.dp, vertical = 16.dp),
+        contentPadding = PaddingValues(horizontal = gutter, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         sections.forEach { (type, sectionItems) ->
@@ -933,7 +912,7 @@ private fun ManageFavoritesView(
     }
     val star = stringResource(R.string.favorites_marker)
 
-    Column(modifier = Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 16.dp)) {
+    Column(modifier = Modifier.fillMaxSize().padding(horizontal = gutter, vertical = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = stringResource(R.string.favorites_manage),
@@ -1198,6 +1177,7 @@ internal fun CategoryItem(label: String, selected: Boolean, onClick: () -> Unit)
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun TopBar(
+    manage: () -> Unit,
     selected: ContentType,
     onSelect: (ContentType) -> Unit,
     onOpenSettings: () -> Unit,
@@ -1215,68 +1195,53 @@ private fun TopBar(
     selectedTabFocusRequester: FocusRequester,
     onFocusChanged: (Boolean) -> Unit = {},
 ) {
+    val activity=LocalContext.current as? android.app.Activity
+    val width=androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+    val wide=width>=980
+    val menu={
+        val entries=mutableListOf<Pair<String,()->Unit>>()
+        entries.add("Settings" to onOpenSettings)
+        entries.add("Subscriptions" to { activity?.finish();Unit })
+        entries.add("Profiles   ·   "+(activeProfileName?.replace("Hoofdprofiel","Main profile") ?: "Switch profile") to onOpenProfiles)
+        if(width<625)entries.add("Categories" to onOpenCategories)
+        if(onOpenGuide!=null && width<680)entries.add("Programme guide" to onOpenGuide)
+        if(selected==ContentType.TV)entries.add("Manage channels" to manage)
+        entries.add((if(refreshing)"Updating library…" else "Refresh library") to onRefresh)
+        if(activity!=null)android.app.AlertDialog.Builder(activity)
+            .setTitle("LumaFold   /   Library")
+            .setItems(entries.map { it.first }.toTypedArray()){_,i->entries[i].second()}
+            .setNegativeButton("Close",null).show()
+        Unit
+    }
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 10.dp)
+        modifier=Modifier.fillMaxWidth().padding(horizontal=if(wide)36.dp else 16.dp,vertical=8.dp)
             .onFocusChanged { onFocusChanged(it.hasFocus) },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val libraryActivity=LocalContext.current as? android.app.Activity
+        verticalAlignment=Alignment.CenterVertically
+    ){
         Text(
-            modifier=Modifier.touchAction({ libraryActivity?.finish() }),
-            text = stringResource(R.string.app_name)+" ▾",
-            style = MaterialTheme.typography.headlineSmall.copy(
-                fontWeight = FontWeight.Black,
-                color = IptvPalette.Accent,
-                letterSpacing = 2.sp,
-            ),
+            modifier=Modifier.touchAction({activity?.finish()}).padding(vertical=6.dp),
+            text=if(width<560)"LF" else "LumaFold",
+            style=MaterialTheme.typography.titleLarge.copy(fontWeight=FontWeight.Black,color=IptvPalette.AccentSoft)
         )
-        Spacer(Modifier.width(24.dp))
-        Tabs.forEach { tab ->
-            val isSelected = tab.type == selected
-            TabPill(
-                label = stringResource(tab.labelRes),
-                selected = isSelected,
-                onClick = { onSelect(tab.type) },
-                focusRequester = if (isSelected) selectedTabFocusRequester else null,
-            )
+        Spacer(Modifier.width(if(wide)28.dp else 14.dp))
+        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()),verticalAlignment=Alignment.CenterVertically){
+            Tabs.forEach { tab->
+                val active=tab.type==selected
+                TabPill(stringResource(tab.labelRes),active,{onSelect(tab.type)},if(active)selectedTabFocusRequester else null)
+            }
+            if(width>=625)TabPill(stringResource(R.string.categories_open),false,onOpenCategories)
+            if(width>=680 && onOpenGuide!=null)TabPill(stringResource(R.string.guide_open),false,onOpenGuide)
+        }
+        if(width>=1240){
+            SourceStatusPill(refreshing,lastRefreshAtMs,error,onRefresh)
+        }
+        SearchChip(onOpenSearch)
+        Spacer(Modifier.width(8.dp))
+        if(wide && activeProfileName!=null){
+            ProfileChip(activeProfileName.replace("Hoofdprofiel","Main profile"),activeProfileColorArgb,activeProfileEmoji,onOpenProfiles)
             Spacer(Modifier.width(8.dp))
         }
-        TabPill(
-            label = stringResource(R.string.categories_open),
-            selected = false,
-            onClick = onOpenCategories,
-        )
-        if (onOpenGuide != null) {
-            Spacer(Modifier.width(8.dp))
-            TabPill(
-                label = stringResource(R.string.guide_open),
-                selected = false,
-                onClick = onOpenGuide,
-            )
-        }
-        Spacer(Modifier.width(12.dp))
-        SourceStatusPill(
-            refreshing = refreshing,
-            lastRefreshAtMs = lastRefreshAtMs,
-            error = error,
-            onClick = onRefresh,
-        )
-        Spacer(Modifier.width(12.dp))
-        SearchChip(onClick = onOpenSearch)
-        Spacer(Modifier.width(12.dp))
-        if (activeProfileName != null) {
-            ProfileChip(
-                name = activeProfileName,
-                colorArgb = activeProfileColorArgb,
-                emoji = activeProfileEmoji,
-                onClick = onOpenProfiles,
-            )
-            Spacer(Modifier.width(12.dp))
-        }
-        SettingsChip(onClick = onOpenSettings)
+        TabPill(if(refreshing)"Updating…" else if(error!=null)"Menu !" else "Menu",false,menu)
     }
 }
 
@@ -1434,7 +1399,7 @@ private fun TabPill(
     ) {
         Text(
             text = label,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = if(compactScreen)12.dp else 16.dp, vertical = 11.dp),
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
             maxLines = 1,
             softWrap = false,
@@ -1473,38 +1438,6 @@ private fun SearchChip(onClick: () -> Unit) {
             imageVector = Icons.Filled.Search,
             contentDescription = stringResource(R.string.icon_desc_search),
             tint = Color.White,
-            modifier = Modifier.padding(10.dp).size(22.dp),
-        )
-    }
-}
-
-@OptIn(ExperimentalTvMaterial3Api::class)
-@Composable
-private fun SettingsChip(onClick: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(
-        targetValue = if (focused) 1.08f else 1f,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "settings-scale",
-    )
-    Surface(
-        onClick = onClick,
-        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(999.dp)),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = Color.Transparent,
-            contentColor = IptvPalette.TextSecondary,
-            focusedContainerColor = IptvPalette.SurfaceElevated,
-            focusedContentColor = IptvPalette.TextPrimary,
-        ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        modifier = Modifier.touchAction(onClick)
-            .scale(scale)
-            .onFocusChanged { focused = it.isFocused },
-    ) {
-        Icon(
-            imageVector = Icons.Filled.Settings,
-            contentDescription = stringResource(R.string.channels_settings_hint),
-            tint = if (focused) IptvPalette.TextPrimary else IptvPalette.TextSecondary,
             modifier = Modifier.padding(10.dp).size(22.dp),
         )
     }
@@ -1733,15 +1666,15 @@ private fun HeroBanner(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .height(if (compact) 170.dp else HERO_HEIGHT)
-            .padding(horizontal = 48.dp)
+            .height(if (compact) 156.dp else HERO_HEIGHT)
+            .padding(horizontal = gutter)
             .clip(RoundedCornerShape(24.dp))
             .background(IptvPalette.SurfaceLift),
     ) {
         val isPoster = channel.type != ContentType.TV
         val logo = channel.logoUrl
 
-        if (isPoster && (backdropUrl ?: logo) != null) {
+        if (logo==null && backdropUrl==null) { CoverArt(channel.name,Modifier.fillMaxSize()) } else if (isPoster && (backdropUrl ?: logo) != null) {
             AsyncImage(
                 model = backdropUrl ?: logo,
                 contentDescription = channel.name,
@@ -1827,7 +1760,7 @@ private fun HeroBanner(
             modifier = Modifier
                 .fillMaxHeight()
                 .fillMaxWidth(if (compact) 1f else 0.55f)
-                .padding(if (compact) PaddingValues(horizontal = 16.dp, vertical = 12.dp) else PaddingValues(start = 48.dp, top = 28.dp, bottom = 28.dp)),
+                .padding(if (compact) PaddingValues(horizontal = 16.dp, vertical = 12.dp) else PaddingValues(start = gutter, top = 28.dp, bottom = 28.dp)),
             verticalArrangement = Arrangement.Bottom,
         ) {
             // Status pills — show at most one so we don't stack too much chrome over the art.
@@ -1842,9 +1775,9 @@ private fun HeroBanner(
                 }
                 else -> Unit
             }
-            if (!compact) channel.groupTitle?.let {
+            if (!compact || nowPlaying.isNullOrBlank()) channel.groupTitle?.let {
                 Text(
-                    text = DisplayNames.clean(it).uppercase(),
+                    text = DisplayNames.clean(it).uppercase(),maxLines=1,overflow=TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.labelMedium.copy(
                         color = IptvPalette.TextTertiary,
                         letterSpacing = 3.sp,
@@ -1913,12 +1846,12 @@ private fun HeroBanner(
                     colors = heroButtonColors(),
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.PlayArrow,
+                        imageVector = Icons.Filled.PlayArrow,tint=IptvPalette.BackgroundDeep,
                         contentDescription = null,
                         modifier = Modifier.padding(start = 10.dp).size(22.dp),
                     )
                     Text(
-                        text = heroCtaLabel(channel.type, progressFraction),
+                        text = heroCtaLabel(channel.type, progressFraction),color=IptvPalette.BackgroundDeep,
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         modifier = Modifier.padding(start = 8.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
                     )
@@ -1936,7 +1869,7 @@ private fun HeroBanner(
                         ),
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.Info,
+                            imageVector = Icons.Outlined.Info,tint=androidx.tv.material3.LocalContentColor.current,
                             contentDescription = null,
                             modifier = Modifier.padding(start = 10.dp).size(22.dp),
                         )
@@ -2060,7 +1993,7 @@ private fun RailRow(
     }
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.padding(start = 48.dp, end = 48.dp, bottom = 12.dp),
+            modifier = Modifier.padding(start = gutter, end = 48.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // Thin accent tick — gives the rail-title row a bit of hierarchy without
@@ -2086,7 +2019,7 @@ private fun RailRow(
                 state = rowState,
                 // Top-10 cards are noticeably wider because of the left-side numeral, so
                 // a touch more outer padding keeps the first rank from getting clipped.
-                contentPadding = PaddingValues(start = 48.dp, end = 48.dp),
+                contentPadding = PaddingValues(start = gutter, end = 48.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 itemsIndexed(topTen) { i, channel ->
@@ -2106,7 +2039,7 @@ private fun RailRow(
         } else {
             LazyRow(
                 state = rowState,
-                contentPadding = PaddingValues(horizontal = 48.dp),
+                contentPadding = PaddingValues(horizontal = gutter),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 itemsIndexed(rail.channels, key = { _, ch -> ch.id }) { i, channel ->
@@ -2230,7 +2163,7 @@ internal fun LogoCard(
     onLongClick: (() -> Unit)? = null,
 ) {
     FocusableCard(
-        width = 220.dp,
+        width = if(compactScreen)174.dp else 220.dp,
         height = 124.dp,
         onClick = onClick,
         onLongClick = onLongClick,
@@ -2257,6 +2190,7 @@ internal fun LogoCard(
                         .fillMaxSize(),
                 )
             } else {
+                CoverArt(channel.name,Modifier.fillMaxSize())
                 Text(
                     text = channel.name.take(2).uppercase(),
                     style = MaterialTheme.typography.headlineMedium.copy(
@@ -2324,8 +2258,8 @@ internal fun PosterCard(
     onLongClick: (() -> Unit)? = null,
 ) {
     FocusableCard(
-        width = 168.dp,
-        height = 252.dp,
+        width = if(compactScreen)128.dp else 168.dp,
+        height = if(compactScreen)192.dp else 252.dp,
         onClick = onClick,
         onLongClick = onLongClick,
         focusRequester = focusRequester,
@@ -2503,7 +2437,7 @@ private fun ChannelsSkeleton(progress: nl.vanvrouwerff.iptv.data.repo.ImportProg
     Column(modifier = Modifier.fillMaxSize()) {
         // Top-bar placeholder (title + tab pills).
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 48.dp, vertical = 20.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = gutter, vertical = 20.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             SkeletonBlock(width = 120.dp, height = 22.dp, color = block)
@@ -2519,7 +2453,7 @@ private fun ChannelsSkeleton(progress: nl.vanvrouwerff.iptv.data.repo.ImportProg
         // Hero banner placeholder, carrying the import progress on a first run.
         Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             SkeletonBlock(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 48.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = gutter),
                 width = null,
                 height = HERO_HEIGHT,
                 shape = RoundedCornerShape(24.dp),
@@ -2550,13 +2484,13 @@ private fun ChannelsSkeleton(progress: nl.vanvrouwerff.iptv.data.repo.ImportProg
         repeat(2) { rail ->
             Column(modifier = Modifier.fillMaxWidth()) {
                 SkeletonBlock(
-                    modifier = Modifier.padding(start = 48.dp, bottom = 12.dp),
+                    modifier = Modifier.padding(start = gutter, bottom = 12.dp),
                     width = 180.dp,
                     height = 18.dp,
                     color = block,
                 )
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 48.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = gutter),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     repeat(5) {
@@ -2872,8 +2806,8 @@ private fun CompactTvHero(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 48.dp)
-            .height(COMPACT_TV_HERO_HEIGHT)
+            .padding(horizontal = gutter)
+            .height(if(compactScreen)114.dp else COMPACT_TV_HERO_HEIGHT)
             .clip(RoundedCornerShape(20.dp))
             .background(
                 Brush.horizontalGradient(
@@ -2885,7 +2819,7 @@ private fun CompactTvHero(
     ) {
         Box(
             modifier = Modifier
-                .size(width = 180.dp, height = 104.dp)
+                .size(width = if(compactScreen)112.dp else 180.dp, height = 104.dp)
                 .clip(RoundedCornerShape(12.dp))
                 .background(IptvPalette.SurfaceElevated),
             contentAlignment = Alignment.Center,
@@ -2898,6 +2832,7 @@ private fun CompactTvHero(
                     modifier = Modifier.fillMaxSize().padding(12.dp),
                 )
             } else {
+                CoverArt(channel.name,Modifier.fillMaxSize())
                 Text(
                     text = channel.name.take(2).uppercase(),
                     style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Black),
@@ -2950,12 +2885,12 @@ private fun CompactTvHero(
             colors = heroButtonColors(),
         ) {
             Icon(
-                imageVector = Icons.Filled.PlayArrow,
+                imageVector = Icons.Filled.PlayArrow,tint=IptvPalette.BackgroundDeep,
                 contentDescription = null,
                 modifier = Modifier.padding(start = 10.dp).size(22.dp),
             )
             Text(
-                text = stringResource(R.string.channels_play),
+                text = stringResource(R.string.channels_play),color=IptvPalette.BackgroundDeep,
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 modifier = Modifier.padding(start = 8.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
             )
@@ -2968,9 +2903,9 @@ private val COMPACT_TV_HERO_HEIGHT = 140.dp
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun heroButtonColors() = androidx.tv.material3.ButtonDefaults.colors(
-    containerColor = IptvPalette.SurfaceElevated.copy(alpha = 0.85f),
-    contentColor = IptvPalette.TextPrimary,
-    focusedContainerColor = Color.White,
+    containerColor = Color.White,
+    contentColor = IptvPalette.BackgroundDeep,
+    focusedContainerColor = IptvPalette.AccentSoft,
     focusedContentColor = IptvPalette.BackgroundDeep,
 )
 
