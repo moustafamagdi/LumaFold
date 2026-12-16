@@ -58,6 +58,7 @@ data class ChannelsUiState(
     /** Categories for the currently selected tab only. */
     val categories: List<String> = emptyList(),
     val searchQuery: String = "",
+    val searchPending: Boolean = false,
     val searchResults: List<Channel> = emptyList(),
     val hasAnyChannels: Boolean = false,
     /**
@@ -358,10 +359,7 @@ class ChannelsViewModel : ViewModel() {
     private val searchQueryFlow = MutableStateFlow("")
     private val activeProfileIdFlow = app.activeProfileId
 
-    // Only search suggestions, channel management and TMDB matching need full slices.
-    private val searchOpen = MutableStateFlow(false)
-    fun setSearchOpen(open: Boolean) { searchOpen.value = open }
-
+    // Full slices are needed for channel management or configured TMDB matching only.
     private val channelsByType: Map<ContentType, StateFlow<List<Channel>>> =
         ContentType.values().associateWith { type ->
             combine(dao.observeChannelsByType(type.name, limitFor(type)), app.kidsMode) { rows, kids ->
@@ -385,8 +383,8 @@ class ChannelsViewModel : ViewModel() {
             .onEach { on -> _state.update { it.copy(trailersAutoplay = on) } }
             .launchIn(viewModelScope)
 
-        combine(selectedTypeFlow, searchOpen, _state.map { it.managingFavorites }.distinctUntilChanged()) { type, search, manage ->
-            type.takeIf { search || manage }
+        combine(selectedTypeFlow, _state.map { it.managingFavorites }.distinctUntilChanged()) { type, manage ->
+            type.takeIf { manage }
         }.distinctUntilChanged().flatMapLatest { type ->
             if (type == null) flowOf(emptyList<Channel>() to emptyList<String>())
             else combine(channelsByType.getValue(type), categoriesByType.getValue(type)) { rows, groups -> rows to groups }
@@ -415,15 +413,20 @@ class ChannelsViewModel : ViewModel() {
 
         // Global search over every type, accent-insensitive. The index is built lazily on the
         // first non-blank query and rebuilt when the catalogue size changes.
-        searchQueryFlow.debounce(200)
-            .map { it.trim() }
-            .distinctUntilChanged()
+        searchQueryFlow.map { it.trim() }
             .flatMapLatest { q ->
-                if (q.isBlank()) flowOf(emptyList())
-                else searchIndexFlow.filterNotNull().map { index -> runSearch(index, q) }
+                if (q.isBlank()) flowOf(q to emptyList<Channel>())
+                else flow {
+                    delay(200)
+                    combine(searchIndexFlow.filterNotNull(), app.kidsMode) { index, _ -> q to runSearch(index, q) }.collect { emit(it) }
+                }
             }
             .flowOn(Dispatchers.Default)
-            .onEach { results -> _state.update { it.copy(searchResults = results) } }
+            .onEach { (query, results) ->
+                _state.update {
+                    if (query == it.searchQuery.trim()) it.copy(searchResults = results, searchPending = false) else it
+                }
+            }
             .launchIn(viewModelScope)
 
         // Favourites / last-watched / recent searches are per-profile: re-subscribe whenever
@@ -657,7 +660,10 @@ class ChannelsViewModel : ViewModel() {
 
     fun setSearchQuery(query: String) {
         searchQueryFlow.value = query
-        _state.update { it.copy(searchQuery = query) }
+        _state.update {
+            if (it.searchQuery.trim() == query.trim()) it.copy(searchQuery = query)
+            else it.copy(searchQuery = query, searchResults = emptyList(), searchPending = query.isNotBlank())
+        }
     }
 
     /** Promote the current query to "recents". Called when the user picks a result. */

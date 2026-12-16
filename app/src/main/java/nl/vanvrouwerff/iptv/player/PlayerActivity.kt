@@ -222,6 +222,7 @@ class PlayerActivity : ComponentActivity() {
                         onToggleControls = { if(controlsVisible)hideControls() else showControls() },
                         onPlayPause = { togglePlayPause();bumpControlsTimer() },
                         onSeekBy = { seekBy(it);bumpControlsTimer() },
+                        onFamily = ::openFamilyMenu,
                         onOpenTracks = {
                             hideControls()
                             tracksOverlayVisible = true
@@ -1101,6 +1102,11 @@ class PlayerActivity : ComponentActivity() {
         }
     }
 
+    private fun openFamilyMenu() {
+        if (controlsVisible) hideControls()
+        family.menu()
+    }
+
     // Compose and the native Family badge are separate focus trees. Route the
     // hand-off before Compose consumes the direction or moves focus to Back.
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
@@ -1110,13 +1116,15 @@ class PlayerActivity : ComponentActivity() {
             val key = event.keyCode
             val pressed = event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0
             if (key == KeyEvent.KEYCODE_MENU) {
-                if (pressed) {
-                    if (controlsVisible) hideControls()
-                    family.menu()
-                }
+                if (pressed) openFamilyMenu()
                 return true
             }
+            // From fullscreen VOD, Up selects Family immediately. Live keeps channel up.
+            if (!controlsVisible && channels.getOrNull(currentIndex)?.type != ContentType.TV && key == KeyEvent.KEYCODE_DPAD_UP && pressed) {
+                showControls()
+            }
             if (controlsVisible) {
+                if (pressed && !family.badgeSelected) bumpControlsTimer()
                 if (key == KeyEvent.KEYCODE_DPAD_UP) {
                     if (pressed) {
                         controlsHideJob?.cancel()
@@ -1124,13 +1132,12 @@ class PlayerActivity : ComponentActivity() {
                     }
                     return true
                 }
-                if (family.button.hasFocus()) {
+                if (family.badgeSelected) {
                     when (key) {
                         KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER,
                         KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_BUTTON_A -> {
                             if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) {
-                                hideControls()
-                                family.button.performClick()
+                                openFamilyMenu()
                             }
                             return true
                         }
@@ -1274,10 +1281,7 @@ class PlayerActivity : ComponentActivity() {
             KeyEvent.KEYCODE_CHANNEL_UP -> { channelStep(+1); true }
             KeyEvent.KEYCODE_CHANNEL_DOWN -> { channelStep(-1); true }
             KeyEvent.KEYCODE_DPAD_UP -> {
-                if (isLive) channelStep(-1) else {
-                    tracksOverlayVisible = true
-                    statsOverlayVisible = false
-                }
+                if (isLive) channelStep(-1) else showControls()
                 true
             }
             KeyEvent.KEYCODE_DPAD_DOWN -> {
@@ -1357,7 +1361,7 @@ class PlayerActivity : ComponentActivity() {
         controlsHideJob?.cancel()
         controlsHideJob = lifecycleScope.launch {
             delay(CONTROLS_TIMEOUT_MS)
-            while (player?.isPlaying == false || family.button.hasFocus()) delay(CONTROLS_TIMEOUT_MS)
+            while (player?.isPlaying == false || family.badgeSelected) delay(CONTROLS_TIMEOUT_MS)
             hideControls()
         }
     }

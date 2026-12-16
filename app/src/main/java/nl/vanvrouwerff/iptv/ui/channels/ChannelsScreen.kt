@@ -187,7 +187,6 @@ fun ChannelsScreen(
                     hoverChannel = hoverChannel,
                     focusMemoryFor = vm::focusMemoryFor,
                     onRememberFocus = vm::rememberFocus,
-                    onSearchOpen = vm::setSearchOpen,
                     onSelectType = vm::selectType,
                     onOpenCategories = onOpenCategories,
                     onOpenGuide = onOpenGuide,
@@ -232,7 +231,6 @@ private fun AmbientBackdrop() {
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun NetflixLayout(
-    onSearchOpen: (Boolean) -> Unit,
     state: ChannelsUiState,
     hoverChannel: Channel?,
     focusMemoryFor: (ContentType) -> RailFocusMemory?,
@@ -278,10 +276,11 @@ private fun NetflixLayout(
     }
     val tabFocusRequester = remember { FocusRequester() }
     var gridCard by remember(state.selectedType) { mutableStateOf<Channel?>(null) }
-    var searchVisible by remember { mutableStateOf(false) }
-    androidx.compose.runtime.DisposableEffect(searchVisible) {
-        onSearchOpen(searchVisible)
-        onDispose { onSearchOpen(false) }
+    var searchVisible by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(state.isSearching) }
+    fun closeSearch() {
+        searchVisible = false
+        onSearchChange("")
+        tabFocusRequester.requestFocus()
     }
     var contextTarget by remember { mutableStateOf<Channel?>(null) }
     // Tracked via onFocusChanged on the TopBar wrapper — lets us fall BACK through to the
@@ -289,17 +288,9 @@ private fun NetflixLayout(
     // user between tabs and exit on every press.
     var topBarHasFocus by remember { mutableStateOf(false) }
 
-    // BACK while the search bar is open: close it and clear the query so we return to
-    // the rails view in a clean state rather than leaving stale results behind.
-    BackHandler(enabled = searchVisible) {
-        searchVisible = false
-        onSearchChange("")
-    }
+    BackHandler(enabled = searchVisible) { closeSearch() }
 
-    // BACK anywhere inside the rails (hero, posters, any scroll position): snap the list
-    // to the top and hand focus to the active tab pill so the user can immediately switch
-    // between TV / films / series. Only falls through (exit app) when focus is already on
-    // the TopBar.
+    // Return to the tab row first, then let Back exit.
     BackHandler(
         enabled = !state.managingFavorites &&
             !searchVisible &&
@@ -345,7 +336,7 @@ private fun NetflixLayout(
             onSelect = onSelectType,
             onOpenSettings = onOpenSettings,
             onOpenProfiles = onOpenProfiles,
-            onOpenSearch = { searchVisible = true },
+            onOpenSearch = { onSetManaging(false); searchVisible = true },
             onOpenGuide = onOpenGuide.takeIf { state.selectedType == ContentType.TV },
             onRefresh = onRefresh,
             refreshing = state.refreshing,
@@ -360,6 +351,13 @@ private fun NetflixLayout(
 
         Box(modifier = Modifier.fillMaxSize()) {
             Column(modifier = Modifier.fillMaxSize()) {
+                if (searchVisible && !state.managingFavorites) {
+                    SearchBar(state.searchQuery, onSearchChange, ::closeSearch,
+                        Modifier.fillMaxWidth().padding(horizontal = gutter))
+                    if (!state.isSearching && state.recentSearches.isNotEmpty()) {
+                        RecentSearchChips(state.recentSearches, onSearchChange, onClearRecents)
+                    }
+                }
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                     // Avoid composing and drawing two complete grids during TV tab changes.
                     androidx.compose.runtime.key(state.selectedType, state.managingFavorites) {
@@ -373,39 +371,21 @@ private fun NetflixLayout(
                                     onToggleFavorite = onToggleFavorite,
                                     onMoveFavorite = onMoveFavorite,
                                 )
-                            !searchVisible -> nl.vanvrouwerff.iptv.ui.categories.CategoriesScreen(
+                            else -> nl.vanvrouwerff.iptv.ui.categories.CategoriesScreen(
                                 type = type,
                                 initialCategory = null,
                                 onBack = { tabFocusRequester.requestFocus() },
                                 library = state,
-                                autoFocus = !topBarHasFocus && type == state.selectedType,
+                                searching = searchVisible && state.isSearching,
+                                autoFocus = !searchVisible && !topBarHasFocus && type == state.selectedType,
                                 onOpen = { channel, playlist ->
-                                    if (type == ContentType.TV) onPlay(channel, playlist)
+                                    if (searchVisible && state.isSearching) onRememberSearch()
+                                    if (channel.type == ContentType.TV) onPlay(channel, playlist)
                                     else onOpenDetail(channel)
                                 },
                                 onDirect = onPlayDirect,
                                 onContext = { contextTarget = it },
                                 onCardFocus = { if (state.selectedType == type) gridCard = it },
-                            )
-                            else -> RailsView(
-                                state = state,
-                                railsListState = railsListState,
-                                focusController = focusController,
-                                hoverChannel = hoverChannel,
-                                searchVisible = searchVisible,
-                                onCloseSearch = {
-                                    searchVisible = false
-                                    onSearchChange("")
-                                },
-                                onPlay = onPlay,
-                                onPlayDirect = onPlayDirect,
-                                onOpenDetail = onOpenDetail,
-                                onHover = onHover,
-                                onSearchChange = onSearchChange,
-                                onRememberSearch = onRememberSearch,
-                                onClearRecents = onClearRecents,
-                                onSeeAll = { category -> onOpenCategories(type, category) },
-                                onContextMenu = { contextTarget = it },
                             )
                         }
                     }

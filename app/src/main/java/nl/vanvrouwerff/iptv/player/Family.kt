@@ -20,6 +20,9 @@ class Family(val a:Activity):Player.Listener{
  val actions=t("Skip|Mute|Hide|Hide + mute|Warn","تخطي|كتم|إخفاء|إخفاء وكتم|تحذير").split("|")
  val cats=t("Nudity|Sex|Intimacy|Dialogue|Violence|Gore|Disturbing|Sexual violence|Profanity|Drugs|Alcohol|Smoking|Horror|Other","عري|جنس|حميمية|حوار|عنف|دماء|مزعج|عنف جنسي|ألفاظ|مخدرات|كحول|تدخين|رعب|أخرى").split("|")
  val cover=View(a).apply{setBackgroundColor(0xff000000.toInt());visibility=8}
+ private lateinit var badgeStyle:(Boolean)->Unit
+ var badgeSelected=false
+    private set
  val button=Button(a).apply {
     isFocusable=false
     isAllCaps=false;textSize=14f;minHeight=a.px(44);maxWidth=a.resources.displayMetrics.widthPixels/2
@@ -31,7 +34,8 @@ class Family(val a:Activity):Player.Listener{
             setColor(if(focus)0xff70e6d0.toInt() else 0xe617243e.toInt())
         }
     }
-    style(false);setOnFocusChangeListener{_,f->style(f)}
+    style(false);setOnFocusChangeListener{_,f->style(f || badgeSelected)}
+    badgeStyle = ::style
  }
  val bar=object:View(a){
  override fun onDraw(c:android.graphics.Canvas){
@@ -151,14 +155,14 @@ class Family(val a:Activity):Player.Listener{
  var controlsHint=false
  fun focusBadge(){
     reveal()
-    button.isFocusableInTouchMode=true
-    button.isFocusable=true
-    button.requestFocus()
+    badgeSelected=true
+    badgeStyle(true)
+    button.text="OK   ·   Family menu"
  }
  fun releaseBadge(){
     controlsHint=false
-    button.isFocusableInTouchMode=false
-    button.isFocusable=false
+    badgeSelected=false
+    badgeStyle(false)
     reveal()
  }
  fun reveal(){ visibleUntil=android.os.SystemClock.elapsedRealtime()+4000;button.visibility=View.VISIBLE }
@@ -235,7 +239,7 @@ class Family(val a:Activity):Player.Listener{
  val pos=q.currentPosition
  val now=android.os.SystemClock.elapsedRealtime()
  if(!q.playWhenReady)visibleUntil=now+4000
- button.visibility=if(button.hasFocus() || now<visibleUntil || !q.playWhenReady)View.VISIBLE else View.GONE
+ button.visibility=if(badgeSelected || now<visibleUntil || !q.playWhenReady)View.VISIBLE else View.GONE
  if(!enabled || q.playbackState==Player.STATE_ENDED || q.playbackState==Player.STATE_IDLE)seeking=false
  if(seeking){
     if(q.playbackState!=Player.STATE_READY)revealAt=0
@@ -267,7 +271,7 @@ class Family(val a:Activity):Player.Listener{
     timeline.isEmpty() -> "No timestamps"
     else -> "Partial · $count/${timeline.size}"
  }
- val label=if(button.hasFocus())"OK   ·   Family menu" else if(controlsHint && !button.isInTouchMode)"↑ Family  ·  $summary" else "Family  ·  $summary"
+ val label=if(badgeSelected)"OK   ·   Family menu" else if((controlsHint || vod) && !button.isInTouchMode)"↑ Family  ·  $summary" else "Family  ·  $summary"
  if(button.text.toString()!=label)button.text=label
  }
  if(jump){last=e.seek;q.seekTo(last)}

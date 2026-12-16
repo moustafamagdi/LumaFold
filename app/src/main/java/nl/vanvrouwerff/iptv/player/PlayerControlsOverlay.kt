@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FamilyRestroom
 import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -85,6 +86,7 @@ fun PlayerControlsOverlay(
     playerProvider: () -> ExoPlayer?,
     onPlayPause: () -> Unit,
     onSeekBy: (deltaMs: Long) -> Unit,
+    onFamily: () -> Unit,
     onOpenTracks: () -> Unit,
     onFromStart: () -> Unit,
     onNextEpisode: () -> Unit,
@@ -202,6 +204,11 @@ fun PlayerControlsOverlay(
                     modifier = Modifier.focusRequester(playFocus),
                 )
                 if(!ui.isLive)ControlButton(Icons.Filled.Forward10,"10s",{onSeekBy(10000)})
+                ControlButton(
+                    icon = Icons.Filled.FamilyRestroom,
+                    label = "Family",
+                    onClick = onFamily,
+                )
                 ControlButton(
                     icon = Icons.Filled.Subtitles,
                     label = stringResource(R.string.player_tracks),

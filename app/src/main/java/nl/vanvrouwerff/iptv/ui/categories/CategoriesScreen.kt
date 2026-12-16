@@ -62,6 +62,7 @@ fun CategoriesScreen(
     onOpen: (Channel, List<Channel>) -> Unit,
     library: ChannelsUiState? = null,
     autoFocus: Boolean = true,
+    searching: Boolean = false,
     onDirect: (Channel) -> Unit = {},
     onContext: (Channel) -> Unit = {},
     onCardFocus: (Channel?) -> Unit = {},
@@ -89,15 +90,19 @@ fun CategoriesScreen(
     }
     var shortcut by rememberSaveable(type.name) { mutableStateOf<String?>(null) }
     val active = shortcut?.takeIf { it in shortcuts }
+    val query = if (searching) library?.searchQuery?.trim() else null
+    val hits = remember(library?.searchResults) { library?.searchResults.orEmpty().groupBy { it.type } }
+    var chosen by remember(query) { mutableStateOf(type) }
+    val section = if (searching) chosen.takeIf { it in hits } ?: hits.keys.firstOrNull() ?: type else type
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { context.getSharedPreferences("library_sort", 0) }
-    val options = remember(type) {
-        LibrarySort.values().filterNot { type == ContentType.TV && it.name.startsWith("RELEASE") }
+    val options = remember(section) {
+        LibrarySort.values().filterNot { section == ContentType.TV && it.name.startsWith("RELEASE") }
     }
-    var order by remember(type) {
-        mutableStateOf(options.firstOrNull { it.name == prefs.getString(type.name, null) } ?: LibrarySort.DEFAULT)
+    var order by remember(section) {
+        mutableStateOf(options.firstOrNull { it.name == prefs.getString(section.name, null) } ?: LibrarySort.DEFAULT)
     }
-    val rows = shortcuts[active] ?: state.items
+    val rows = if (searching) hits[section].orEmpty() else shortcuts[active] ?: state.items
     // Reset results on group/profile changes so old cards cannot be opened while sorting.
     val rowVersion = remember(rows) { Any() }
     val displayed = if (order == LibrarySort.DEFAULT) rows else androidx.compose.runtime.key(rowVersion, order) {
@@ -159,12 +164,26 @@ fun CategoriesScreen(
                         .setTitle("Sort by")
                         .setSingleChoiceItems(options.map { it.option }.toTypedArray(), options.indexOf(order)) { dialog, index ->
                             order = options[index]
-                            prefs.edit().putString(type.name, order.name).apply()
+                            prefs.edit().putString(section.name, order.name).apply()
                             dialog.dismiss()
                         }.setNegativeButton("Cancel", null).show()
                 }
                 Spacer(Modifier.height(6.dp))
-                LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                if (searching) {
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        ContentType.values().forEach { kind ->
+                            val count = hits[kind]?.size ?: 0
+                            if (count > 0) item(key = kind.name) {
+                                val label = when (kind) {
+                                    ContentType.TV -> R.string.search_section_tv
+                                    ContentType.MOVIE -> R.string.search_section_movies
+                                    ContentType.SERIES -> R.string.search_section_series
+                                }
+                                CategoryItem(stringResource(label, count), section == kind) { chosen = kind }
+                            }
+                        }
+                    }
+                } else LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     shortcuts.keys.forEach { label ->
                         item(key = "shortcut:" + label) {
                             Box(if (active == label) Modifier.focusRequester(selectedFocus) else Modifier) {
@@ -187,25 +206,33 @@ fun CategoriesScreen(
                 }
             }
             Spacer(Modifier.width(24.dp))
-            val playable = remember(displayed) { if (type == ContentType.TV) displayed.filter { it.streamUrl != null } else emptyList() }
+            val browseGrid = remember(type, active, state.selected, prefs.getString(type.name, null)) { androidx.compose.foundation.lazy.grid.LazyGridState() }
+            val resultGrid = remember(query, section, order) { androidx.compose.foundation.lazy.grid.LazyGridState() }
+            val playable = remember(displayed) { if (section == ContentType.TV) displayed.filter { it.streamUrl != null } else emptyList() }
             if (displayed.isEmpty()) {
                 Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
                     Text(
-                        text = if (state.loading || rows.isNotEmpty()) "Loading…" else stringResource(R.string.categories_empty),
+                        text = when {
+                            rows.isNotEmpty() || (searching && library?.searchPending == true) -> "Loading…"
+                            searching -> stringResource(R.string.search_empty, query.orEmpty())
+                            state.loading -> "Loading…"
+                            else -> stringResource(R.string.categories_empty)
+                        },
                         style = MaterialTheme.typography.titleMedium,
                         color = IptvPalette.TextSecondary,
                     )
                 }
             } else androidx.compose.runtime.key(type, active, state.selected, order) {
                 LazyVerticalGrid(
-                    columns = if (type == ContentType.TV) GridCells.Adaptive(if (compactScreen) 160.dp else 220.dp) else GridCells.Adaptive(if (compactScreen) 112.dp else 168.dp),
+                    state = if (searching) resultGrid else browseGrid,
+                    columns = if (section == ContentType.TV) GridCells.Adaptive(if (compactScreen) 160.dp else 220.dp) else GridCells.Adaptive(if (compactScreen) 112.dp else 168.dp),
                     modifier = Modifier.weight(1f).fillMaxHeight(),
                     contentPadding = PaddingValues(top = 12.dp, bottom = 48.dp, start = 12.dp, end = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalArrangement = Arrangement.spacedBy(20.dp),
                 ) {
                     items(displayed, key = { it.id }) { channel ->
-                        when (type) {
+                        when (section) {
                             ContentType.TV -> LogoCard(
                                 channel = channel,
                                 progressFraction = library?.progressById?.get(channel.id),
@@ -221,7 +248,7 @@ fun CategoriesScreen(
                                 onFocused = { onCardFocus(channel) },
                                 onBlurred = { onCardFocus(null) },
                                 onLongClick = if (library != null) ({ onContext(channel) }) else null,
-                                onClick = { if (active == ChannelsUiState.CONTINUE_WATCHING) onDirect(channel) else onOpen(channel, playable) },
+                                onClick = { if (!searching && active == ChannelsUiState.CONTINUE_WATCHING) onDirect(channel) else onOpen(channel, playable) },
                             )
                         }
                     }

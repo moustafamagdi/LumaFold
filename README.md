@@ -2,9 +2,17 @@
 
 Native Android IPTV player with a local scene editor and family filtering.
 
-**[Download the Android test build](https://github.com/moustafamagdi/LumaFold/releases/tag/v0.1.0-alpha.16)** · [Build and install](STATUS.md) · [Research](Research.md) · [Test results](tests.csv) · [License](LICENSE)
+**[Download the Android test build](https://github.com/moustafamagdi/LumaFold/releases/tag/v0.1.0-alpha.17)** · [Build and install](STATUS.md) · [Research](Research.md) · [Test results](tests.csv) · [License](LICENSE)
 
 > This prototype has partial filtering coverage. Use synthetic or disposable test sources only. Stream URLs and library caches may contain credentials.
+
+## Grid search and Family remote access • Alpha 17
+
+[Opening search](Search17.png) keeps the category browser visible. Switch between [movie](Results17.png) and [live](LiveHits17.png) matches on the left. Search retains the existing limit of 60 results per type. Sort applies to those results. [Close](Closed17.png) restores the browsing group. Verified a [single match](Hit17.png), [detail](Movie17.png), [Back](Return17.png) and [Clear](Clear17.png) with a compact emulator layout.
+
+During a movie or episode, press [Up](Badge17.png) from full screen, then [OK](Menu17.png). Down or Back cancels the selection. The old full-screen Up shortcut to tracks has moved to Audio/Subtitles. Live TV keeps channel switching on Up. With controls visible, Up selects Family. The [Family button](Row17.png) in the playback row also opens the [menu](RowMenu17.png). These paths work without scene timestamps. A missing timeline does not indicate safe content.
+
+Android emulator with synthetic data and D-pad key events, no physical TV tested. 119 unit tests passed, one skipped. APK v2 signature verified.
 
 ## Sorting and TV performance • Alpha 16
 
@@ -22,6 +30,14 @@ Choose Menu → Refresh library once after upgrading. Use Sort above the groups 
 - [Benchmark script](Benchmark.ps1) and [empty-catalog baseline](baseline.csv)
 - [Build log](build-result.txt) and [upstream documentation](UPSTREAM.md)
 
+
+## Grid search and Family remote access • Alpha 17
+
+[Opening search](Search17.png) keeps the category browser visible. Switch between [movie](Results17.png) and [live](LiveHits17.png) matches on the left. Search retains the existing limit of 60 results per type. Sort applies to those results. [Close](Closed17.png) restores the browsing group. Verified a [single match](Hit17.png), [detail](Movie17.png), [Back](Return17.png) and [Clear](Clear17.png) with a compact emulator layout.
+
+During a movie or episode, press [Up](Badge17.png) from full screen, then [OK](Menu17.png). Down or Back cancels the selection. The old full-screen Up shortcut to tracks has moved to Audio/Subtitles. Live TV keeps channel switching on Up. With controls visible, Up selects Family. The [Family button](Row17.png) in the playback row also opens the [menu](RowMenu17.png). These paths work without scene timestamps. A missing timeline does not indicate safe content.
+
+Android emulator with synthetic data and D-pad key events, no physical TV tested. 119 unit tests passed, one skipped. APK v2 signature verified.
 
 ## Sorting and TV performance • Alpha 16
 
@@ -130,7 +146,7 @@ Tap Family or press remote Menu. Mark start, resume, then mark end and edit. Cho
 
 ## Build and evidence
 
-JDK 17, SDK platform and Build Tools 36, Gradle 8.11.1, AGP 8.9.1. Set ANDROID_HOME and JAVA_HOME. On Windows run `gradlew.bat :app:assembleDebug :app:testDebugUnitTest`. Output app/build/outputs/apk/debug/app-debug.apk. Network needed for uncached build dependencies. Local Gradle 8.11.1 used here. APK v2 verified. SHA256 F2525C3CF9E4115687DD4037F4AB98BA9A874F7BBDA96C8E6D99FAC184B1AC07.
+JDK 17, SDK platform and Build Tools 36, Gradle 8.11.1, AGP 8.9.1. Set ANDROID_HOME and JAVA_HOME. On Windows run `gradlew.bat :app:assembleDebug :app:testDebugUnitTest`. Output app/build/outputs/apk/debug/app-debug.apk. Network needed for uncached build dependencies. Local Gradle 8.11.1 used here. APK v2 verified. SHA256 E7D3D9B3190DFF11179355B3A4B309572F087C11BAFC5594936902410D3BBD9E.
 
 100 JVM tests passed and one optional network test was skipped, including seven new SceneTest methods for timing, fallback, effects, merging, missing ends and 10,000 M3U items. See tests.csv and build-result.txt. Android 36 x86_64 handheld emulator cold launch, lab playback, Menu key, interval save at 20629–25629 ms, force-stop and D-pad Down/Center relaunch with four rows observed. PNGs document these steps. Skip.png shows 10.333 s and one action, Mask.png black, Restored.png 20.400 s. No audio output on emulator. Exact frame leakage and volume restoration need physical measurement.
 
