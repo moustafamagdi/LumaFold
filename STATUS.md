@@ -1,5 +1,11 @@
 # LumaFold • Android prototype • 16 December 2026
 
+## Visual categories • Alpha 13
+
+Play a movie or episode, tap the screen, then Family → Filter categories. Tap or press OK to cycle Standard, Sensitive and Off. Changes are global and persist. Profanity, fear and drugs are on/off only. Explicit sex and nudity share a category. Community sex, nudity, language, violence, drugs and fear entries respect the corresponding switches. Manual scenes always retain their chosen action. Distinct classifiers can overlap, so turning off blood does not turn off wounds or graphic violence. AI detections use temporary masking and mute, not guessed skips. Sensitive increases false alarms. Possible killing is experimental visual similarity and cannot determine intent or death.
+
+[Controls](Filters13.png) • [Settings](Change13.png) • [More categories](More13.png) • [Block](Mask13.png) • [Kissing detection](Evidence13.png). Emulator ran NSFW, Nano and TinyCLIP. Look-ahead measured +2.4 s on a synthetic test. A 45 s test using a repeated still of a kiss triggered a visual block and showed Kissing. Mock provider duration intentionally differed from the clip so community skips did not drive this result. Off persisted after force stop. 112 JVM tests passed, 1 skipped. No physical device, real film benchmark or positive partial nudity or killing test. Extra models increase CPU, memory and package size.
+
 ## Look-ahead • Alpha 12
 
 Automatic when enabled for seekable buffered MP4, MKV, MOV, M4V, WebM URLs and compatible local documents. Family → Disable look-ahead keeps reactive scanning. A second reader requests ranges from the same origin and may increase traffic or compete with limited IPTV connections. No external AI service. Live streams excluded. Unsupported extraction, missing range responses and slow reads can prevent advance coverage.
@@ -85,7 +91,7 @@ Tap Family or press remote Menu. Mark start, resume, then mark end and edit. Cho
 
 ## Build and evidence
 
-JDK 17, SDK platform and Build Tools 36, Gradle 8.11.1, AGP 8.9.1. Set ANDROID_HOME and JAVA_HOME. On Windows run `gradlew.bat :app:assembleDebug :app:testDebugUnitTest`. Output app/build/outputs/apk/debug/app-debug.apk. Network needed for uncached build dependencies. Local Gradle 8.11.1 used here. APK v2 verified. SHA256 137825A581CCB2349B8EF9969D65D7D7D9A6E68592FF22E57ECEAB22E84FA364.
+JDK 17, SDK platform and Build Tools 36, Gradle 8.11.1, AGP 8.9.1. Set ANDROID_HOME and JAVA_HOME. On Windows run `gradlew.bat :app:assembleDebug :app:testDebugUnitTest`. Output app/build/outputs/apk/debug/app-debug.apk. Network needed for uncached build dependencies. Local Gradle 8.11.1 used here. APK v2 verified. SHA256 0468D696D56E5A52C4C829CD8FE5E6B105CB57419D15425AC8CECF18D15D85BD.
 
 100 JVM tests passed and one optional network test was skipped, including seven new SceneTest methods for timing, fallback, effects, merging, missing ends and 10,000 M3U items. See tests.csv and build-result.txt. Android 36 x86_64 handheld emulator cold launch, lab playback, Menu key, interval save at 20629–25629 ms, force-stop and D-pad Down/Center relaunch with four rows observed. PNGs document these steps. Skip.png shows 10.333 s and one action, Mask.png black, Restored.png 20.400 s. No audio output on emulator. Exact frame leakage and volume restoration need physical measurement.
 
@@ -103,6 +109,7 @@ Export and import from Family via system picker. UTF-8 JSON array for the curren
 4. Add versioned provider records, overrides, offline subtitle dictionaries, permitted API adapters with timeout, deduplication, 429 backoff and expiration. Repeat benchmark with authorized data. No paid services or infrastructure provisioned.
 
 Upstream README and docs describe the original project. This file takes precedence for this fork.
+
 
 
 

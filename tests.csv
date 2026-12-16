@@ -1,6 +1,7 @@
 "name","tests","errors","failures","skipped"
 "AutomaticTest","4","0","0","0"
 "AutoSkipTest","4","0","0","0"
+"CategoryPolicyTest","4","0","0","0"
 "CommunityTest","2","0","0","0"
 "FamilyApiTest","4","0","0","1"
 "LookAheadTest","2","0","0","0"

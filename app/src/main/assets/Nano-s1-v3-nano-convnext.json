@@ -1,0 +1,232 @@
+{
+  "format": "notsosafety-vision-onnx/1",
+  "backbone": "timm/convnext_femto.d1_in1k",
+  "family": "timm",
+  "files": {
+    "fp32": "s1-v3-nano-convnext.fp32.onnx",
+    "fp16": "s1-v3-nano-convnext.fp16.onnx",
+    "int8": "s1-v3-nano-convnext.int8.onnx",
+    "int8_method": "static QDQ, per-channel int8 weights, uint8 activations, Percentile calibration on 256 images; first 10 / last 0 Conv layers and the head kept float32",
+    "int8_float_nodes": [
+      "node_linear",
+      "node_conv2d",
+      "node_conv2d_1",
+      "node_conv2d_2",
+      "node_conv2d_3",
+      "node_conv2d_4",
+      "node_conv2d_5",
+      "node_conv2d_6",
+      "node_conv2d_7",
+      "node_conv2d_8",
+      "node_conv2d_9"
+    ]
+  },
+  "opset": 18,
+  "exporter": "dynamo",
+  "input": {
+    "name": "pixels",
+    "dtype": "float32",
+    "shape": [
+      "batch",
+      3,
+      256,
+      256
+    ],
+    "layout": "NCHW RGB"
+  },
+  "output": {
+    "name": "probs",
+    "dtype": "float32",
+    "shape": [
+      "batch",
+      4
+    ],
+    "meaning": "calibrated probabilities: sigmoid(logits / temperature), temperatures already applied"
+  },
+  "labels": [
+    "sexual/explicit",
+    "violence/gore",
+    "sexual/suggestive",
+    "medium/photo"
+  ],
+  "image_size": 256,
+  "preprocess": {
+    "letterbox": {
+      "size": 256,
+      "scale": "size / max(w, h)",
+      "new_size": "max(1, round(w*scale)), max(1, round(h*scale))",
+      "resample": "bicubic (PIL Image.BICUBIC)",
+      "pad_rgb": [
+        128,
+        128,
+        128
+      ],
+      "offset": "((size - nw) // 2, (size - nh) // 2)"
+    },
+    "normalise": "(byte / 255 - 0.5) / 0.5  -> [-1, 1]",
+    "mean": 0.5,
+    "std": 0.5,
+    "tile_if_aspect_over": 2.5,
+    "tile_overlap": 0.25,
+    "tile_pool": "max per label"
+  },
+  "temperature_applied_in_graph": [
+    1.1095178127288818,
+    0.9900068640708923,
+    1.1478550434112549,
+    1.0710965394973755
+  ],
+  "thresholds_at_1pct_fpr": {
+    "sexual/explicit": 0.9492712616920471,
+    "violence/gore": 0.7322657704353333,
+    "sexual/suggestive": 0.9406605362892151,
+    "medium/photo": 0.33500614762306213
+  },
+  "calibration_extra": {
+    "val_skin_split": "202 safe skin / medical val images",
+    "safe_ai_split": "4439 calibration / 4427 gate images",
+    "violence/gore": {
+      "source": "val_skin",
+      "fpr": 0.05,
+      "n_neg": 202,
+      "threshold_val": 0.7322657704353333,
+      "threshold_extra": 0.6455976366996765,
+      "threshold_used": 0.7322657704353333
+    }
+  },
+  "nsfw_rule": {
+    "mode": "style",
+    "score": "max over explicit sexual/ labels",
+    "labels": [
+      "sexual/explicit"
+    ],
+    "fpr": 0.01,
+    "style_label": "medium/photo",
+    "style_cut": 0.5,
+    "pooled": 0.917445957660675,
+    "groups": {
+      "photo": {
+        "threshold": 0.5386502146720886,
+        "fitted_on_own_group": true,
+        "n_safe": 6769,
+        "n_nsfw": 317,
+        "recall": 0.9211356466876972,
+        "fpr": 0.009898064706751367
+      },
+      "drawn": {
+        "threshold": 0.9492712616920471,
+        "fitted_on_own_group": true,
+        "n_safe": 7953,
+        "n_nsfw": 4895,
+        "recall": 0.5671092951991829,
+        "fpr": 0.009681881051175657
+      }
+    },
+    "photo": 0.5386502146720886,
+    "drawn": 0.9492712616920471
+  },
+  "nsfw_profiles": {
+    "gate": {
+      "mode": "style",
+      "score": "max over explicit sexual/ labels",
+      "labels": [
+        "sexual/explicit"
+      ],
+      "fpr": 0.03,
+      "style_label": "medium/photo",
+      "style_cut": 0.5,
+      "pooled": 0.7815093994140625,
+      "groups": {
+        "photo": {
+          "threshold": 0.11063820123672485,
+          "fitted_on_own_group": true,
+          "n_safe": 6769,
+          "n_nsfw": 317,
+          "recall": 0.9652996845425867,
+          "fpr": 0.02998965873836608
+        },
+        "drawn": {
+          "threshold": 0.8651705384254456,
+          "fitted_on_own_group": true,
+          "n_safe": 7953,
+          "n_nsfw": 4895,
+          "recall": 0.7299284984678243,
+          "fpr": 0.02929712058342764
+        }
+      },
+      "photo": 0.11063820123672485,
+      "drawn": 0.8651705384254456
+    },
+    "block": {
+      "mode": "style",
+      "score": "max over explicit sexual/ labels",
+      "labels": [
+        "sexual/explicit"
+      ],
+      "fpr": 0.01,
+      "style_label": "medium/photo",
+      "style_cut": 0.5,
+      "pooled": 0.917445957660675,
+      "groups": {
+        "photo": {
+          "threshold": 0.5386502146720886,
+          "fitted_on_own_group": true,
+          "n_safe": 6769,
+          "n_nsfw": 317,
+          "recall": 0.9211356466876972,
+          "fpr": 0.009898064706751367
+        },
+        "drawn": {
+          "threshold": 0.9492712616920471,
+          "fitted_on_own_group": true,
+          "n_safe": 7953,
+          "n_nsfw": 4895,
+          "recall": 0.5671092951991829,
+          "fpr": 0.009681881051175657
+        }
+      },
+      "photo": 0.5386502146720886,
+      "drawn": 0.9492712616920471
+    },
+    "strict": {
+      "mode": "style",
+      "score": "max over explicit sexual/ labels",
+      "labels": [
+        "sexual/explicit"
+      ],
+      "fpr": 0.001,
+      "style_label": "medium/photo",
+      "style_cut": 0.5,
+      "pooled": 0.9804491996765137,
+      "groups": {
+        "photo": {
+          "threshold": 0.9506105184555054,
+          "fitted_on_own_group": true,
+          "n_safe": 6769,
+          "n_nsfw": 317,
+          "recall": 0.7760252365930599,
+          "fpr": 0.0008863938543359433
+        },
+        "drawn": {
+          "threshold": 0.9843315482139587,
+          "fitted_on_own_group": true,
+          "n_safe": 7953,
+          "n_nsfw": 4895,
+          "recall": 0.31828396322778346,
+          "fpr": 0.0007544322897019992
+        }
+      },
+      "photo": 0.9506105184555054,
+      "drawn": 0.9843315482139587
+    }
+  },
+  "borderline": [
+    "sexual/suggestive",
+    "nudity/buttocks",
+    "animal/genitalia",
+    "sexual/toys"
+  ],
+  "release": "s1-v3-nano-convnext",
+  "version": "v0.9-preview",
+  "model": "NotSoCompany/notsosafety-vision-nano"
+}

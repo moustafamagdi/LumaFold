@@ -42,7 +42,37 @@ class Family(val a:Activity):Player.Listener{
  var rows=listOf<Scene>()
  var community=listOf<Scene>()
  var timeline=listOf<Scene>()
- fun rebuild(){timeline=withCommunity(rows,community);bar.invalidate()}
+ private val levels=FilterKind.values().associateWith { prefs.getInt("filter."+it.name,1) }.toMutableMap()
+ private fun level(kind:FilterKind)=levels.getValue(kind)
+ private var engines="Starting"
+ private var recent="None"
+ private fun decision(score:FrameScores):Float {
+    engines=listOfNotNull("NSFW",if(score.nano!=null)"Nano" else null,if(score.margins!=null)"TinyCLIP" else null).joinToString(" + ")
+    val kind=score.hit(::level) ?: return 0f
+    recent=kind.label
+    return 1f
+ }
+ private fun allowed(scene:Scene)=sceneKind(scene.category)?.let { level(it)>0 } ?: true
+ fun rebuild(){timeline=withCommunity(rows,community.filter(::allowed));bar.invalidate()}
+ private fun categories(resume:Boolean){
+    val kinds=FilterKind.values()
+    val modes=listOf("Off","Standard","Sensitive")
+    val options=kinds.map { k->k.label+"   ·   "+modes[level(k)] }.toTypedArray()
+    val dialog=AlertDialog.Builder(a).setTitle("Filters • "+engines+"\nLast AI flag: "+recent)
+        .setItems(options,null).setPositiveButton("Done",null).create()
+    dialog.setOnDismissListener { if(resume)p?.play() }
+    dialog.show()
+    dialog.listView.setOnItemClickListener { parent,view,i,_ ->
+        val k=kinds[i]
+        val next=(level(k)+1) % (if(k.ordinal>=FilterKind.LANGUAGE.ordinal)2 else 3)
+        levels[k]=next
+        prefs.edit().putInt("filter."+k.name,next).apply()
+        options[i]=k.label+"   ·   "+modes[next]
+        (view as? TextView)?.text=options[i]
+        (parent.adapter as? BaseAdapter)?.notifyDataSetChanged()
+        resetSamples();rebuild();tick()
+    }
+ }
  var volume:Float?=null
  var enabled=prefs.getBoolean("enabled",true)
  private val ahead=LookAhead()
@@ -70,7 +100,7 @@ class Family(val a:Activity):Player.Listener{
     ahead.clear();lastAhead=0;status="";generation++;hold=0;cueUntil=0;nextSample=0
  }
  override fun onCues(cueGroup:CueGroup){
-    cueUntil=if(enabled && vod && cueGroup.cues.any { flagged(it.text?.toString().orEmpty()) })
+    cueUntil=if(enabled && level(FilterKind.LANGUAGE)>0 && vod && cueGroup.cues.any { flagged(it.text?.toString().orEmpty()) })
         (p?.currentPosition ?: 0L)+4500 else 0L
     tick()
  }
@@ -90,7 +120,7 @@ class Family(val a:Activity):Player.Listener{
                 if(score==null || late>=2){
                     fallback=true;reader?.close();reader=null;lastAhead=0;status="Scanning"
                 }else{
-                    ahead.record(target,at,score)
+                    ahead.record(target,at,decision(score))
                     lastAhead=target
                     status="Ahead +"+(ahead.lead.coerceAtLeast(0)/100)/10.0+"s"
                 }
@@ -103,7 +133,7 @@ class Family(val a:Activity):Player.Listener{
     screen.sample(video()){ score ->
         if(current==generation && enabled){
             if(lastAhead<=q.currentPosition+500)status=if(score==null)"Scan unavailable" else "Scanning"
-            hold=visualHold(score,android.os.SystemClock.elapsedRealtime(),hold)
+            hold=visualHold(score?.let(::decision),android.os.SystemClock.elapsedRealtime(),hold)
         }
     }
  }
@@ -126,7 +156,7 @@ class Family(val a:Activity):Player.Listener{
  fun bind(player:ExoPlayer,url:String,item:Channel,seriesName:String?,surface:()->SurfaceView?){
  val title=item.name
  val movie=item.type==ContentType.MOVIE
- stop();reveal();p=player;key=movieKey(url)
+ stop();recent="None";engines="Starting";reveal();p=player;key=movieKey(url)
  community=if(movie && !prefs.getBoolean(communityKey(url,title)+"off",false))runCatching{decode(prefs.getString(communityKey(url,title),"[]")!!)}.getOrDefault(emptyList()) else emptyList()
  source=if(url.startsWith("content://") || (url.startsWith("http") &&
     android.net.Uri.parse(url).path?.substringAfterLast('.')?.lowercase() in listOf("mp4","mkv","mov","m4v","webm")))url else ""
@@ -217,7 +247,7 @@ class Family(val a:Activity):Player.Listener{
         q.duration<=0 -> " • Checking runtime"
         kotlin.math.abs(q.duration-community.first().duration)>2000 -> " • Version mismatch"
         !q.isCurrentMediaItemSeekable -> " • Hide + mute"
-        community.none { it.action==0 } -> " • Warnings only"
+        community.none { it.action==0 && allowed(it) } -> " • Warnings only"
         else -> " • Auto Skip (unverified)"
     }
  if(e.warning.isNotEmpty() && e.warning!=lastNotice && enabled)reveal()
@@ -231,7 +261,7 @@ class Family(val a:Activity):Player.Listener{
  val now=q.currentPosition
  val resume=q.playWhenReady
  q.pause()
- val previews=community.filter { it.action==0 }
+ val previews=community.filter { it.action==0 && allowed(it) }
  val prefetch=prefs.getBoolean("ahead",true)
  val choices=listOf(if(enabled)t("Disable filters everywhere","تعطيل") else t("Enable filters everywhere","تفعيل"),t("Mark start","تحديد البداية"),t("Mark end & edit","تحديد النهاية وتحرير"),t("Add interval","إضافة فترة"),t("Offset / padding","الإزاحة والهامش"),t("Export JSON","تصدير"),t("Import JSON","استيراد"),if(prefetch)"Disable look-ahead • uses extra data" else "Enable look-ahead • uses extra data")+rows.map{"${it.start} – ${it.end}  ${it.category} • ${actions[it.action]}"} + previews.map { "Preview skip • ${stamp(it.start)} • ${it.category}" }
  AlertDialog.Builder(a).setTitle((if(enabled && rating.isNotBlank())rating+"\n" else "")+"$now ms   /   "+t("Partial only","تغطية جزئية")+"   •   $mark").setItems(choices.toTypedArray()){_,i->
@@ -263,7 +293,7 @@ class Family(val a:Activity):Player.Listener{
  }
  }
  if(i<2&&resume)q.play()
- }.setOnCancelListener{if(resume)q.play()}.show()
+ }.setNeutralButton("Filter categories"){_,_->categories(resume)}.setOnCancelListener{if(resume)q.play()}.show()
  }
  fun field(box:LinearLayout,title:String,n:Long):EditText{
  box.addView(TextView(a).apply{text=title})

@@ -23,16 +23,17 @@ class LocalScreen(private val context:Context) {
     private var closed=false
     private var failed=false
 
-    fun sample(view:SurfaceView?, receive:(Float?)->Unit) {
+    fun sample(view:SurfaceView?, receive:(FrameScores?)->Unit) {
         if(closed || busy || failed)return
         if(view==null || !view.holder.surface.isValid){receive(null);return}
         busy=true
         try {
+            val ratio=view.width.toFloat()/view.height.coerceAtLeast(1)
             PixelCopy.request(view,bitmap,{ status ->
                 if(closed)return@request
                 if(status!=PixelCopy.SUCCESS){busy=false;receive(null);return@request}
                 worker.execute {
-                    val result=runCatching { predict() }.getOrNull()
+                    val result=runCatching { predict(ratio) }.getOrNull()
                     main.post {
                         busy=false
                         failed=result==null
@@ -44,17 +45,18 @@ class LocalScreen(private val context:Context) {
     }
 
     @Volatile private var frames:FutureFrames?=null
-    fun ahead(url:String,target:Long,receive:(Float?)->Unit){
+    fun ahead(url:String,target:Long,receive:(FrameScores?)->Unit){
         if(closed || busy || failed)return
         busy=true
         worker.execute {
             val score=runCatching {
                 val reader=frames ?: FutureFrames(context,url).also { frames=it }
                 val frame=reader.frame(target)
+                val ratio=frame.width.toFloat()/frame.height
                 try {
                     android.graphics.Canvas(bitmap).drawBitmap(frame,null,android.graphics.Rect(0,0,224,224),null)
                 } finally { frame.recycle() }
-                predict()
+                predict(ratio)
             }.getOrNull()
             main.post {
                 busy=false
@@ -63,7 +65,7 @@ class LocalScreen(private val context:Context) {
         }
     }
 
-    private fun predict():Float {
+    private fun predict(ratio:Float):FrameScores {
         val interpreter=model ?: run {
             val bytes=context.assets.open("nsfw.tflite").use { it.readBytes() }
             val buffer=ByteBuffer.allocateDirect(bytes.size).order(ByteOrder.nativeOrder())
@@ -81,7 +83,7 @@ class LocalScreen(private val context:Context) {
         input.rewind()
         val scores=arrayOf(FloatArray(2))
         interpreter.run(input,scores)
-        return scores[0][1].also { require(it in 0f..1f) }
+        return Vision.classify(context,bitmap,ratio,scores[0][1])
     }
 
     fun close(){
