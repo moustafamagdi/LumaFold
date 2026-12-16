@@ -43,6 +43,26 @@ class LocalScreen(private val context:Context) {
         } catch (_:IllegalArgumentException){busy=false;receive(null)}
     }
 
+    @Volatile private var frames:FutureFrames?=null
+    fun ahead(url:String,target:Long,receive:(Float?)->Unit){
+        if(closed || busy || failed)return
+        busy=true
+        worker.execute {
+            val score=runCatching {
+                val reader=frames ?: FutureFrames(context,url).also { frames=it }
+                val frame=reader.frame(target)
+                try {
+                    android.graphics.Canvas(bitmap).drawBitmap(frame,null,android.graphics.Rect(0,0,224,224),null)
+                } finally { frame.recycle() }
+                predict()
+            }.getOrNull()
+            main.post {
+                busy=false
+                if(!closed)receive(score)
+            }
+        }
+    }
+
     private fun predict():Float {
         val interpreter=model ?: run {
             val bytes=context.assets.open("nsfw.tflite").use { it.readBytes() }
@@ -66,7 +86,8 @@ class LocalScreen(private val context:Context) {
 
     fun close(){
         closed=true
-        worker.execute { model?.close();model=null }
+        frames?.cancel()
+        worker.execute { frames?.release();frames=null;model?.close();model=null }
         worker.shutdown()
     }
 }

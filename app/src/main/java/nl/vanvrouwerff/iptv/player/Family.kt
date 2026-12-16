@@ -45,6 +45,15 @@ class Family(val a:Activity):Player.Listener{
  fun rebuild(){timeline=withCommunity(rows,community);bar.invalidate()}
  var volume:Float?=null
  var enabled=prefs.getBoolean("enabled",true)
+ private val ahead=LookAhead()
+ private var reader:LocalScreen?=null
+ private var source=""
+ private var fallback=false
+ private var lastAhead=0L
+ private var late=0
+ private fun stopAhead(){
+    reader?.close();reader=null;ahead.clear();lastAhead=0;late=0
+ }
  private var visual:LocalScreen?=null
  private var video:()->SurfaceView?={null}
  private var vod=false
@@ -58,7 +67,7 @@ class Family(val a:Activity):Player.Listener{
  private var lookup:Job?=null
  private var autoLookup:()->Unit={}
  private fun resetSamples(){
-    generation++;hold=0;cueUntil=0;nextSample=0
+    ahead.clear();lastAhead=0;status="";generation++;hold=0;cueUntil=0;nextSample=0
  }
  override fun onCues(cueGroup:CueGroup){
     cueUntil=if(enabled && vod && cueGroup.cues.any { flagged(it.text?.toString().orEmpty()) })
@@ -69,10 +78,31 @@ class Family(val a:Activity):Player.Listener{
     if(!vod || !enabled || now<nextSample || !q.isPlaying || q.isCurrentMediaItemLive)return
     nextSample=now+650
     val current=generation
+    val pos=q.currentPosition
+    if(!fallback && prefs.getBoolean("ahead",true) && source.isNotBlank() &&
+        q.isCurrentMediaItemSeekable && q.duration>pos+3100 && q.bufferedPosition-pos>=3100){
+        val scanner=reader ?: LocalScreen(a.applicationContext).also { reader=it }
+        val target=pos+3000
+        scanner.ahead(source,target){ score ->
+            if(current==generation && enabled){
+                val at=q.currentPosition
+                late=if(target-at<1100)late+1 else 0
+                if(score==null || late>=2){
+                    fallback=true;reader?.close();reader=null;lastAhead=0;status="Scanning"
+                }else{
+                    ahead.record(target,at,score)
+                    lastAhead=target
+                    status="Ahead +"+(ahead.lead.coerceAtLeast(0)/100)/10.0+"s"
+                }
+            }
+        }
+    }
+    if(lastAhead>pos+500 && pos>=lastAhead-2200)return
+    if(lastAhead!=0L && lastAhead<=pos+500)status="Scanning"
     val screen=visual ?: LocalScreen(a.applicationContext).also { visual=it }
     screen.sample(video()){ score ->
         if(current==generation && enabled){
-            status=if(score==null)"Scan unavailable" else "Scanning"
+            if(lastAhead<=q.currentPosition+500)status=if(score==null)"Scan unavailable" else "Scanning"
             hold=visualHold(score,android.os.SystemClock.elapsedRealtime(),hold)
         }
     }
@@ -90,7 +120,7 @@ class Family(val a:Activity):Player.Listener{
  fun reveal(){ visibleUntil=android.os.SystemClock.elapsedRealtime()+4000;button.visibility=View.VISIBLE }
  val loop=object:Runnable{override fun run(){tick();if(p!=null)button.postDelayed(this,90)}}
  fun stop(){
- ratingJob?.cancel();rating="";lookup?.cancel();autoLookup={};resetSamples();visual?.close();visual=null;video={null};status=""
+ stopAhead();ratingJob?.cancel();rating="";lookup?.cancel();autoLookup={};resetSamples();visual?.close();visual=null;video={null};status=""
  seeking=false;revealAt=0;button.removeCallbacks(loop);p?.removeListener(this);restore();p=null
  }
  fun bind(player:ExoPlayer,url:String,item:Channel,seriesName:String?,surface:()->SurfaceView?){
@@ -98,6 +128,9 @@ class Family(val a:Activity):Player.Listener{
  val movie=item.type==ContentType.MOVIE
  stop();reveal();p=player;key=movieKey(url)
  community=if(movie && !prefs.getBoolean(communityKey(url,title)+"off",false))runCatching{decode(prefs.getString(communityKey(url,title),"[]")!!)}.getOrDefault(emptyList()) else emptyList()
+ source=if(url.startsWith("content://") || (url.startsWith("http") &&
+    android.net.Uri.parse(url).path?.substringAfterLast('.')?.lowercase() in listOf("mp4","mkv","mov","m4v","webm")))url else ""
+ fallback=false
  video=surface
  vod=item.type!=ContentType.TV
  val planKey=communityKey(url,title)
@@ -167,7 +200,7 @@ class Family(val a:Activity):Player.Listener{
  }
  val e=if(enabled)evaluate(if(q.isCurrentMediaItemLive)rows else timeline,pos,q.duration,offset,pad,q.isCurrentMediaItemSeekable && !q.isCurrentMediaItemLive) else Effect()
  sample(q,now)
- val block=enabled && now<hold
+ val block=enabled && (now<hold || ahead.blocked(pos))
  val speech=enabled && pos<cueUntil
  val jump=e.seek>pos && last!=e.seek
  if(jump){seeking=true;revealAt=0}
@@ -199,7 +232,8 @@ class Family(val a:Activity):Player.Listener{
  val resume=q.playWhenReady
  q.pause()
  val previews=community.filter { it.action==0 }
- val choices=listOf(if(enabled)t("Disable filters everywhere","تعطيل") else t("Enable filters everywhere","تفعيل"),t("Mark start","تحديد البداية"),t("Mark end & edit","تحديد النهاية وتحرير"),t("Add interval","إضافة فترة"),t("Offset / padding","الإزاحة والهامش"),t("Export JSON","تصدير"),t("Import JSON","استيراد"))+rows.map{"${it.start} – ${it.end}  ${it.category} • ${actions[it.action]}"} + previews.map { "Preview skip • ${stamp(it.start)} • ${it.category}" }
+ val prefetch=prefs.getBoolean("ahead",true)
+ val choices=listOf(if(enabled)t("Disable filters everywhere","تعطيل") else t("Enable filters everywhere","تفعيل"),t("Mark start","تحديد البداية"),t("Mark end & edit","تحديد النهاية وتحرير"),t("Add interval","إضافة فترة"),t("Offset / padding","الإزاحة والهامش"),t("Export JSON","تصدير"),t("Import JSON","استيراد"),if(prefetch)"Disable look-ahead • uses extra data" else "Enable look-ahead • uses extra data")+rows.map{"${it.start} – ${it.end}  ${it.category} • ${actions[it.action]}"} + previews.map { "Preview skip • ${stamp(it.start)} • ${it.category}" }
  AlertDialog.Builder(a).setTitle((if(enabled && rating.isNotBlank())rating+"\n" else "")+"$now ms   /   "+t("Partial only","تغطية جزئية")+"   •   $mark").setItems(choices.toTypedArray()){_,i->
  when(i){
  0->{
@@ -207,7 +241,7 @@ class Family(val a:Activity):Player.Listener{
     prefs.edit().putBoolean("enabled",enabled).apply()
     resetSamples()
     if(enabled)autoLookup() else {
-        ratingJob?.cancel();lookup?.cancel();visual?.close();visual=null;status=""
+        stopAhead();ratingJob?.cancel();lookup?.cancel();visual?.close();visual=null;status=""
     }
     tick()
  }
@@ -215,8 +249,13 @@ class Family(val a:Activity):Player.Listener{
  2,3->edit(-1,Scene(if(i==2&&mark>=0)mark else now,if(i==2)now else now+5000,0,cats.last(),3,q.duration.coerceAtLeast(0)))
  4->settings()
  5,6->(a as PlayerActivity).file(i,key)
- else->if(i-7<rows.size)edit(i-7,rows[i-7]) else {
-     val scene=previews[i-7-rows.size]
+ 7->{
+    prefs.edit().putBoolean("ahead",!prefetch).apply()
+    resetSamples();stopAhead();fallback=false;status=""
+    if(resume)q.play()
+ }
+ else->if(i-8<rows.size)edit(i-8,rows[i-8]) else {
+     val scene=previews[i-8-rows.size]
      if(q.isCurrentMediaItemSeekable && !q.isCurrentMediaItemLive){
          q.seekTo((scene.start+offset-pad-5000).coerceAtLeast(0))
          q.play()
@@ -259,6 +298,7 @@ class Family(val a:Activity):Player.Listener{
  dlg.show()
  }
 }
+
 
 
 

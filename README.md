@@ -2,7 +2,7 @@
 
 Native Android IPTV player with a local scene editor and family filtering.
 
-**[Download the Android test build](https://github.com/moustafamagdi/LumaFold/releases/tag/v0.1.0-alpha.11)** · [Build and install](STATUS.md) · [Research](Research.md) · [Test results](tests.csv) · [License](LICENSE)
+**[Download the Android test build](https://github.com/moustafamagdi/LumaFold/releases/tag/v0.1.0-alpha.12)** · [Build and install](STATUS.md) · [Research](Research.md) · [Test results](tests.csv) · [License](LICENSE)
 
 > This prototype has partial filtering coverage. Use synthetic or disposable test sources only. Stream URLs and library caches may contain credentials.
 
@@ -18,6 +18,14 @@ Native Android IPTV player with a local scene editor and family filtering.
 - [Benchmark script](Benchmark.ps1) and [empty-catalog baseline](baseline.csv)
 - [Build log](build-result.txt) and [upstream documentation](UPSTREAM.md)
 
+
+## Look-ahead • Alpha 12
+
+Automatic when enabled for seekable buffered MP4, MKV, MOV, M4V, WebM URLs and compatible local documents. Family → Disable look-ahead keeps reactive scanning. A second reader requests ranges from the same origin and may increase traffic or compete with limited IPTV connections. No external AI service. Live streams excluded. Unsupported extraction, missing range responses and slow reads can prevent advance coverage.
+
+Targets a frame near +3 seconds. A score of 0.90 or more schedules cover and mute from one second before the requested position until 1.5 seconds after it. This is sampled approximate detection, not a guaranteed clean feed. The first seconds, seeks and short scenes may be missed. Ahead indicates requested timestamp minus player position when the result arrived, not the actual decoded frame PTS.
+
+[Emulator](Ahead12.png) and [after seeking](Seek12.png) showed +2.8 seconds with a synthetic MP4 served over local HTTP. A server returning 200 instead of 206 used current-frame scanning. 108 tests passed and 1 skipped. Blocking windows tested using synthetic scores, no actual sensitive footage or live subscription tested.
 
 ## Subscriptions and touch playback • Alpha 11
 
@@ -96,7 +104,7 @@ Tap Family or press remote Menu. Mark start, resume, then mark end and edit. Cho
 
 ## Build and evidence
 
-JDK 17, SDK platform and Build Tools 36, Gradle 8.11.1, AGP 8.9.1. Set ANDROID_HOME and JAVA_HOME. On Windows run `gradlew.bat :app:assembleDebug :app:testDebugUnitTest`. Output app/build/outputs/apk/debug/app-debug.apk. Network needed for uncached build dependencies. Local Gradle 8.11.1 used here. APK v2 verified. SHA256 1EF4EFAD70213E80230CFA112F78CD51EE158505B165F17EDB713EE00EC1B08A.
+JDK 17, SDK platform and Build Tools 36, Gradle 8.11.1, AGP 8.9.1. Set ANDROID_HOME and JAVA_HOME. On Windows run `gradlew.bat :app:assembleDebug :app:testDebugUnitTest`. Output app/build/outputs/apk/debug/app-debug.apk. Network needed for uncached build dependencies. Local Gradle 8.11.1 used here. APK v2 verified. SHA256 137825A581CCB2349B8EF9969D65D7D7D9A6E68592FF22E57ECEAB22E84FA364.
 
 100 JVM tests passed and one optional network test was skipped, including seven new SceneTest methods for timing, fallback, effects, merging, missing ends and 10,000 M3U items. See tests.csv and build-result.txt. Android 36 x86_64 handheld emulator cold launch, lab playback, Menu key, interval save at 20629–25629 ms, force-stop and D-pad Down/Center relaunch with four rows observed. PNGs document these steps. Skip.png shows 10.333 s and one action, Mask.png black, Restored.png 20.400 s. No audio output on emulator. Exact frame leakage and volume restoration need physical measurement.
 
@@ -114,6 +122,7 @@ Export and import from Family via system picker. UTF-8 JSON array for the curren
 4. Add versioned provider records, overrides, offline subtitle dictionaries, permitted API adapters with timeout, deduplication, 429 backoff and expiration. Repeat benchmark with authorized data. No paid services or infrastructure provisioned.
 
 Upstream README and docs describe the original project. This file takes precedence for this fork.
+
 
 
 
