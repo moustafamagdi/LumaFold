@@ -2,9 +2,13 @@
 
 Native Android IPTV player with a local scene editor and family filtering.
 
-**[Download the Android test build](https://github.com/moustafamagdi/LumaFold/releases/tag/v0.1.0-alpha.20)** · [Build and install](STATUS.md) · [Research](Research.md) · [Test results](tests.csv) · [License](LICENSE)
+**[Download the Android test build](https://github.com/moustafamagdi/LumaFold/releases/tag/v0.1.0-alpha.21)** · [Build and install](STATUS.md) · [Research](Research.md) · [Test results](tests.csv) · [License](LICENSE)
 
 > This prototype has partial filtering coverage. Use synthetic or disposable test sources only. Stream URLs and library caches may contain credentials.
+
+## Smaller installers • Alpha 21
+
+[Download dual ARM for Android TV and phones](https://github.com/moustafamagdi/LumaFold/releases/download/v0.1.0-alpha.21/LumaFold-ARM.apk) or [download universal](https://github.com/moustafamagdi/LumaFold/releases/download/v0.1.0-alpha.21/LumaFold.apk). Install one APK. Dual ARM is 98.96 MB, down 53.9% from Alpha 20. Same models and test signing certificate. [Build commands, checks, measurements and limitations](Size21.md).
 
 ## TV scan recovery • Alpha 20
 
@@ -50,6 +54,10 @@ Choose Menu → Refresh library once after upgrading. Use Sort above the groups 
 - [Benchmark script](Benchmark.ps1) and [empty-catalog baseline](baseline.csv)
 - [Build log](build-result.txt) and [upstream documentation](UPSTREAM.md)
 
+
+## Smaller installers • Alpha 21
+
+[Download dual ARM for Android TV and phones](https://github.com/moustafamagdi/LumaFold/releases/download/v0.1.0-alpha.21/LumaFold-ARM.apk) or [download universal](https://github.com/moustafamagdi/LumaFold/releases/download/v0.1.0-alpha.21/LumaFold.apk). Install one APK. Dual ARM is 98.96 MB, down 53.9% from Alpha 20. Same models and test signing certificate. [Build commands, checks, measurements and limitations](Size21.md).
 
 ## TV scan recovery • Alpha 20
 
@@ -178,7 +186,7 @@ Choose **Edit subscription** on the launcher, scroll to Password, tap Clear, ent
 
 ## Start here
 
-Use a test device with Android 10 or newer. Run `adb install -r LumaFold.apk` or sideload the APK. One debug-signed build declares handheld and Leanback launchers. Select Scene lab. This generated 40-second pattern contains a tone. Expect a jump from 5 to 10 seconds, black and mute from 14 to 19, then mute from 24 to 28. No external account needed. Partial coverage never guarantees safety.
+Use a test device with Android 10 or newer. Run `adb install -r LumaFold.apk` or sideload the APK. Each test build declares handheld and Leanback launchers. Select Scene lab. This generated 40-second pattern contains a tone. Expect a jump from 5 to 10 seconds, black and mute from 14 to 19, then mute from 24 to 28. No external account needed. Partial coverage never guarantees safety.
 
 Tap Family or press remote Menu. Mark start, resume, then mark end and edit. Choose action, category and severity. Save, then resume with the player controls. Select a saved row to edit, preview from two seconds before its saved boundary or delete. Disable filters for unobstructed preview. Offset applies to one exact URL, padding to both ends globally. Off lasts within the player activity. The counter counts consecutive groups of actions. Orange bars indicate skips and mint covers all other actions. English setup: select IPTV Library, enter Xtream server URL with scheme and port, username and password. Leave category filter blank. Scroll to Test connection, then Save. [Setup](Setup.png) · [Form](Form.png) · [Local mock response](Result.png) · [Mock channel](AfterSave.png). Tested on Android 36 at 1280×576 with synthetic credentials. Direct file playback uses Android's document picker. Local M3U lists accept HTTPS entries only, up to 50,000 lines. Use the library for remote playlists and Xtream.
 
@@ -186,7 +194,7 @@ Tap Family or press remote Menu. Mark start, resume, then mark end and edit. Cho
 
 ## Build and evidence
 
-JDK 17, SDK platform and Build Tools 36, Gradle 8.11.1, AGP 8.9.1. Set ANDROID_HOME and JAVA_HOME. On Windows run `gradlew.bat :app:assembleDebug :app:testDebugUnitTest`. Output app/build/outputs/apk/debug/app-debug.apk. Network needed for uncached build dependencies. Local Gradle 8.11.1 used here. APK v2 verified. SHA256 16801C3EE8DC1943B8883C4A991FFD9EB922990B5E8B586B17DFFFD30435E342.
+JDK 17, SDK platform and Build Tools 36, Gradle 8.11.1, AGP 8.9.1. Set ANDROID_HOME and JAVA_HOME. On Windows run `gradlew.bat :app:assembleDebug :app:testDebugUnitTest`. Output app/build/outputs/apk/debug/app-debug.apk. Network needed for uncached build dependencies. Local Gradle 8.11.1 used here. APK v2 verified. Universal release APK SHA256 AB2E2362DBFFD787F8247791DC2D3C8384E3DBCE5D80AE29F544BFBE17409FB0.
 
 100 JVM tests passed and one optional network test was skipped, including seven new SceneTest methods for timing, fallback, effects, merging, missing ends and 10,000 M3U items. See tests.csv and build-result.txt. Android 36 x86_64 handheld emulator cold launch, lab playback, Menu key, interval save at 20629–25629 ms, force-stop and D-pad Down/Center relaunch with four rows observed. PNGs document these steps. Skip.png shows 10.333 s and one action, Mask.png black, Restored.png 20.400 s. No audio output on emulator. Exact frame leakage and volume restoration need physical measurement.
 

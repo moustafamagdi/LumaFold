@@ -26,8 +26,13 @@ android {
         applicationId = "org.lumafold.family"
         minSdk = 29
         targetSdk = 34
-        versionCode = 20
-        versionName = "0.1.0-alpha.20"
+        // One installer for ARM TVs and phones, including 32-bit Android on 64-bit chips.
+        if (providers.gradleProperty("armOnly").orNull == "true") {
+            require(providers.gradleProperty("perAbi").orNull != "true") { "Use either armOnly or perAbi" }
+            ndk { abiFilters += setOf("armeabi-v7a", "arm64-v8a") }
+        }
+        versionCode = 21
+        versionName = "0.1.0-alpha.21"
 
         buildConfigField("String", "TMDB_BEARER_TOKEN", "\"$tmdbBearerToken\"")
     }
@@ -46,6 +51,15 @@ android {
         }
     }
 
+    // Keep the usual single debug output. Package standalone CPU-specific APKs on demand.
+    splits {
+        abi {
+            isEnable = providers.gradleProperty("perAbi").orNull == "true"
+            reset()
+            include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+            isUniversalApk = true
+        }
+    }
     buildTypes {
         debug {
             isMinifyEnabled = false

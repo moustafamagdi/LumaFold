@@ -85,3 +85,7 @@
 
 # --- Suppress noisy warnings from unused transitive deps ---
 -dontwarn java.lang.invoke.StringConcatFactory
+
+# These model runtimes resolve Java types and methods by name from native code.
+-keep class ai.onnxruntime.** { *; }
+-keep class org.tensorflow.lite.** { *; }
