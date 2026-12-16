@@ -88,7 +88,7 @@ class Family(val a:Activity):Player.Listener{
     reader?.close();reader=null;ahead.clear();lastAhead=0;late=0
  }
  private var visual:LocalScreen?=null
- private var video:()->SurfaceView?={null}
+ private var video:()->View?={null}
  private var vod=false
  private var status=""
  private var hold=0L
@@ -134,10 +134,10 @@ class Family(val a:Activity):Player.Listener{
     if(lastAhead>pos+500 && pos>=lastAhead-2200)return
     if(lastAhead!=0L && lastAhead<=pos+500)status="Scanning"
     val screen=visual ?: LocalScreen(a.applicationContext).also { visual=it }
-    screen.sample(video()){ score ->
+    screen.sample(video()){ score, reason ->
         if(current==generation && enabled){
-            if(lastAhead<=q.currentPosition+500)status=if(score==null)"Scan unavailable" else "Scanning"
-            if(score==null) scans.unavailable()
+            if(lastAhead<=q.currentPosition+500)status=if(score==null)"Retrying capture" else "Scanning"
+            if(score==null) scans.unavailable(reason)
             hold=visualHold(score?.let { decision(it, false) },android.os.SystemClock.elapsedRealtime(),hold)
         }
     }
@@ -171,7 +171,7 @@ class Family(val a:Activity):Player.Listener{
  stopAhead();ratingJob?.cancel();rating="";lookup?.cancel();autoLookup={};resetSamples();visual?.close();visual=null;video={null};status=""
  seeking=false;revealAt=0;button.removeCallbacks(loop);p?.removeListener(this);restore();p=null
  }
- fun bind(player:ExoPlayer,url:String,item:Channel,seriesName:String?,surface:()->SurfaceView?){
+ fun bind(player:ExoPlayer,url:String,item:Channel,seriesName:String?,surface:()->View?){
  val title=item.name
  val movie=item.type==ContentType.MOVIE
  stop();releaseBadge();scans=ScanStats();reveal();p=player;key=movieKey(url)
@@ -286,7 +286,10 @@ class Family(val a:Activity):Player.Listener{
  val supported=vod && !q.isCurrentMediaItemLive
  val captured=android.os.SystemClock.elapsedRealtime()
  val summary=scans.summary(enabled,supported,captured)
- val report=scans.report(enabled,supported,captured,level(FilterKind.FIGHT),status)
+ val host=a as PlayerActivity
+ val output=if(host.compatibilityVideo) "Compatibility" else "Standard"
+ val report=scans.report(enabled,supported,captured,level(FilterKind.FIGHT),status) +
+    (if (supported) "\nVideo output · $output" else "")
  val choices=listOf("AI diagnostics   ·   "+summary,if(enabled)t("Disable filters everywhere","تعطيل") else t("Enable filters everywhere","تفعيل"),t("Mark start","تحديد البداية"),t("Mark end & edit","تحديد النهاية وتحرير"),t("Add interval","إضافة فترة"),t("Offset / padding","الإزاحة والهامش"),t("Export JSON","تصدير"),t("Import JSON","استيراد"),if(prefetch)"Disable look-ahead • uses extra data" else "Enable look-ahead • uses extra data")+rows.map{"${stamp(it.start)} – ${stamp(it.end)}  ${it.category} • ${actions[it.action]}"} + previews.map { "Preview skip • ${stamp(it.start)} • ${it.category}" }
  AlertDialog.Builder(a).setTitle((if(enabled && rating.isNotBlank())rating+"\n" else "")+"Family   ·   "+stamp(now).substringBefore(".")+(if(mark>=0)"   Start "+stamp(mark).substringBefore(".") else "")+"\n"+(if(enabled)listOf(status,"Partial coverage").filter{it.isNotBlank()}.joinToString("  ·  ") else "Filtering off")).setItems(choices.toTypedArray()){_,index->
  val i=index-1
@@ -294,6 +297,20 @@ class Family(val a:Activity):Player.Listener{
  -1 -> AlertDialog.Builder(a)
     .setTitle("AI diagnostics")
     .setMessage(report)
+    .apply {
+        if (supported && q.currentMediaItem?.localConfiguration?.drmConfiguration == null && q.videoFormat?.drmInitData == null) {
+            setNegativeButton(if(host.compatibilityVideo) "Use standard" else "Try TV mode") { _, _ ->
+                resetSamples()
+                stopAhead()
+                visual?.close()
+                visual=null
+                fallback=false
+                scans=ScanStats()
+                host.switchVideoOutput()
+                if(resume) q.play()
+            }
+        }
+    }
     .setPositiveButton("Done") { _, _ -> if(resume)q.play() }
     .setNeutralButton("Filter categories") { _, _ -> categories(resume) }
     .setOnCancelListener { if(resume)q.play() }.show()

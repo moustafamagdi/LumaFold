@@ -108,6 +108,7 @@ fun PlayerScreen(
     onControlsInteraction: () -> Unit = {},
     onSelectChannelGroup: (Int) -> Unit = {},
     onZapFromList: (ChannelGroup, nl.vanvrouwerff.iptv.data.Channel) -> Unit = { _, _ -> },
+    compatibilityVideo: Boolean,
     onPlayerViewReady: (PlayerView) -> Unit,
     onSelectAspect: (AspectMode) -> Unit,
     onSelectAudio: (trackIndex: Int, groupIndex: Int) -> Unit,
@@ -125,9 +126,13 @@ fun PlayerScreen(
             .fillMaxSize()
             .background(Color.Black),
     ) {
+        androidx.compose.runtime.key(compatibilityVideo) {
         AndroidView(
             factory = { ctx ->
-                PlayerView(ctx).apply {
+                val view = if (compatibilityVideo) {
+                    android.view.LayoutInflater.from(ctx).inflate(R.layout.player_compat, null) as PlayerView
+                } else PlayerView(ctx)
+                view.apply {
                     // Our own Compose controls (PlayerControlsOverlay) replace Media3's.
                     useController = false
                     controllerAutoShow = false
@@ -171,6 +176,7 @@ fun PlayerScreen(
                     onPlayerViewReady(this)
                 }
             },
+            onRelease = { it.player = null },
             update = { view ->
                 view.resizeMode = aspectResizeMode(aspectMode)
                 if (view.player == null) view.player = playerProvider()
@@ -189,6 +195,8 @@ fun PlayerScreen(
             },
             modifier = Modifier.fillMaxSize(),
         )
+
+        }
 
         // Our own subtitle layer — the same Media3 SubtitleView used internally by
         // PlayerView, but fed with our delayed cue stream instead. Uses the user's default

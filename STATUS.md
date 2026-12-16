@@ -1,5 +1,13 @@
 # LumaFold • Android prototype • 16 December 2026
 
+## TV scan recovery • Alpha 20
+
+During VOD, press Up then OK and open [AI diagnostics](Standard20.png). If current capture keeps failing, choose Try TV mode to switch this player session to TextureView. It may consume more resources. Use standard switches back. The switch resets scan counters, keeps the playback position and is hidden for live and detected DRM media. Watch ten seconds between checks. A rising TinyCLIP count indicates model results, not comprehensive filtering. Historical failures can coexist with successful current scans.
+
+Current capture retries after errors. Diagnostics report surface errors separately from unsuccessful look-ahead. TFLite errors no longer prevent attempts to run the ONNX models. Initialization retries are rate limited.
+
+Synthetic emulator test with the same video. After switching to compatibility output, look-ahead failed and [two current samples](Compatibility20.png) increased to [eleven](Recovered20.png) over approximately ten seconds. [Switching back](Back20.png) restored standard output and ahead results. 127 unit tests passed, one skipped. Debug APK v2 verified. No physical TV or real violence recognition test. The specific cause of the reported failure remains unknown.
+
 ## Playback AI diagnostics • Alpha 19
 
 Choose [Family → AI diagnostics](Menu19.png) during a movie or episode. The menu pauses playback and shows a snapshot. Resume for ten seconds and check again. A rising TinyCLIP count means the model returned physical violence scores. No timestamps refers to the timeline only. Live TV has no visual sampling. Current and ahead count completed samples used for decisions. Failed counts unsuccessful callbacks, excluding busy or discarded work. Flagged samples may repeat and do not count skipped scenes. Counters and peak scores span this playback, including seeks and setting changes. No images or reports are saved by this feature.
@@ -127,7 +135,7 @@ Tap Family or press remote Menu. Mark start, resume, then mark end and edit. Cho
 
 ## Build and evidence
 
-JDK 17, SDK platform and Build Tools 36, Gradle 8.11.1, AGP 8.9.1. Set ANDROID_HOME and JAVA_HOME. On Windows run `gradlew.bat :app:assembleDebug :app:testDebugUnitTest`. Output app/build/outputs/apk/debug/app-debug.apk. Network needed for uncached build dependencies. Local Gradle 8.11.1 used here. APK v2 verified. SHA256 CB6CF6C6921AEDFCD899FF3F1441BB4F98FF146F0E516BA602E1A5431F21F8E7.
+JDK 17, SDK platform and Build Tools 36, Gradle 8.11.1, AGP 8.9.1. Set ANDROID_HOME and JAVA_HOME. On Windows run `gradlew.bat :app:assembleDebug :app:testDebugUnitTest`. Output app/build/outputs/apk/debug/app-debug.apk. Network needed for uncached build dependencies. Local Gradle 8.11.1 used here. APK v2 verified. SHA256 16801C3EE8DC1943B8883C4A991FFD9EB922990B5E8B586B17DFFFD30435E342.
 
 100 JVM tests passed and one optional network test was skipped, including seven new SceneTest methods for timing, fallback, effects, merging, missing ends and 10,000 M3U items. See tests.csv and build-result.txt. Android 36 x86_64 handheld emulator cold launch, lab playback, Menu key, interval save at 20629–25629 ms, force-stop and D-pad Down/Center relaunch with four rows observed. PNGs document these steps. Skip.png shows 10.333 s and one action, Mask.png black, Restored.png 20.400 s. No audio output on emulator. Exact frame leakage and volume restoration need physical measurement.
 

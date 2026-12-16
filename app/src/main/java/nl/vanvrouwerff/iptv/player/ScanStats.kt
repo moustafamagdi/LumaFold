@@ -7,6 +7,9 @@ internal class ScanStats {
     private var current = 0
     private var ahead = 0
     private var failures = 0
+    private var nsfw = 0
+    private var captureError: String? = null
+    private var aheadError = false
     private var tiny = 0
     private var nano = 0
     private var lastSuccess = -1L
@@ -18,6 +21,8 @@ internal class ScanStats {
 
     fun accept(frame: FrameScores, future: Boolean, now: Long, hit: FilterKind?) {
         if (future) ahead++ else current++
+        if (!future) captureError = null
+        if (frame.nsfw.isFinite()) nsfw++
         lastSuccess = now
         if (frame.nano != null) nano++
         frame.fightMargin?.let {
@@ -32,7 +37,10 @@ internal class ScanStats {
         }
     }
 
-    fun unavailable() { failures++ }
+    fun unavailable(reason: String? = null) {
+        failures++
+        if (reason != null) captureError = reason else aheadError = true
+    }
 
     private fun format(value: Float?) = value?.let { String.format(Locale.US, "%.4f", it) } ?: "—"
 
@@ -53,7 +61,9 @@ internal class ScanStats {
             appendLine(summary(enabled, supported, now))
             if (!enabled || !supported) return@buildString
             appendLine("Current frame  $current    •    Ahead  $ahead    •    Failed  $failures")
-            appendLine("NSFW  ${current + ahead}    •    Nano  $nano    •    TinyCLIP  $tiny")
+            appendLine("NSFW  $nsfw    •    Nano  $nano    •    TinyCLIP  $tiny")
+            captureError?.let { appendLine("Current frame · $it") }
+            if (aheadError) appendLine("Look-ahead failed earlier in this session")
             if (lastTiny >= 0) appendLine("Last TinyCLIP result  ${(now - lastTiny) / 1000}s ago")
             if (path.isNotBlank()) appendLine("Last scan status  $path")
             appendLine("Flagged samples  $flags" + (lastFlag?.let { "    •    Last  $it" } ?: ""))

@@ -6,6 +6,8 @@ import android.os.Handler
 import android.os.Looper
 import android.view.PixelCopy
 import android.view.SurfaceView
+import android.view.TextureView
+import android.view.View
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.Executors
@@ -21,32 +23,59 @@ class LocalScreen(private val context:Context) {
     private val input=ByteBuffer.allocateDirect(pixels.size*12).order(ByteOrder.nativeOrder())
     private var busy=false
     private var closed=false
-    private var failed=false
+    private var retryAt = 0L
+    private var baseRetryAt = 0L
 
-    fun sample(view:SurfaceView?, receive:(FrameScores?)->Unit) {
-        if(closed || busy || failed)return
-        if(view==null || !view.holder.surface.isValid){receive(null);return}
-        busy=true
-        try {
-            val ratio=view.width.toFloat()/view.height.coerceAtLeast(1)
-            PixelCopy.request(view,bitmap,{ status ->
-                if(closed)return@request
-                if(status!=PixelCopy.SUCCESS){busy=false;receive(null);return@request}
-                worker.execute {
-                    val result=runCatching { predict(ratio) }.getOrNull()
-                    main.post {
-                        busy=false
-                        failed=result==null
-                        if(!closed)receive(result)
+    fun sample(view: View?, receive: (FrameScores?, String?) -> Unit) {
+        if (closed || busy || android.os.SystemClock.elapsedRealtime() < retryAt) return
+        fun fail(reason: String) {
+            busy = false
+            retryAt = android.os.SystemClock.elapsedRealtime() + 1200
+            receive(null, reason)
+        }
+        if (view == null || view.width == 0 || view.height == 0) return fail("Video surface not ready")
+        val ratio = view.width.toFloat() / view.height
+        fun classify() {
+            worker.execute {
+                val result = runCatching { predict(ratio) }.getOrNull()
+                main.post {
+                    if (!closed) {
+                        busy = false
+                        if (result == null) fail("No model returned a score")
+                        else receive(result, null)
                     }
                 }
-            },main)
-        } catch (_:IllegalArgumentException){busy=false;receive(null)}
+            }
+        }
+        busy = true
+        try {
+            when (view) {
+                is TextureView -> {
+                    if (!view.isAvailable || view.getBitmap(bitmap) == null) return fail("Texture frame unavailable")
+                    classify()
+                }
+                is SurfaceView -> {
+                    if (!view.holder.surface.isValid) return fail("Waiting for video surface")
+                    PixelCopy.request(view, bitmap, { code ->
+                        if (!closed) when (code) {
+                            PixelCopy.SUCCESS -> classify()
+                            PixelCopy.ERROR_SOURCE_NO_DATA -> fail("No video frame available")
+                            PixelCopy.ERROR_TIMEOUT -> fail("Frame capture timed out")
+                            PixelCopy.ERROR_SOURCE_INVALID -> fail("Video surface not readable")
+                            else -> fail("Frame capture error " + code)
+                        }
+                    }, main)
+                }
+                else -> fail("Unsupported video surface")
+            }
+        } catch (_: RuntimeException) {
+            fail("Video frame capture failed")
+        }
     }
 
     @Volatile private var frames:FutureFrames?=null
     fun ahead(url:String,target:Long,receive:(FrameScores?)->Unit){
-        if(closed || busy || failed)return
+        if(closed || busy)return
         busy=true
         worker.execute {
             val score=runCatching {
@@ -65,7 +94,21 @@ class LocalScreen(private val context:Context) {
         }
     }
 
-    private fun predict(ratio:Float):FrameScores {
+    // A failed TFLite load must not suppress violence detection via ONNX.
+    private fun predict(ratio: Float): FrameScores? {
+        val now = android.os.SystemClock.elapsedRealtime()
+        val base = if (now < baseRetryAt) Float.NaN else runCatching { baseScore() }.getOrElse {
+            baseRetryAt = now + 15000
+            runCatching { model?.close() }
+            model = null
+            Float.NaN
+        }
+        val scores = runCatching { Vision.classify(context, bitmap, ratio, base) }
+            .getOrElse { FrameScores(base, null, null) }
+        return scores.takeIf { it.nsfw.isFinite() || it.nano != null || it.fightMargin != null }
+    }
+
+    private fun baseScore(): Float {
         val interpreter=model ?: run {
             val buffer=mappedModel(context,"nsfw.tflite")
             Interpreter(buffer,Interpreter.Options().setNumThreads(1)).also { model=it }
@@ -80,7 +123,7 @@ class LocalScreen(private val context:Context) {
         input.rewind()
         val scores=arrayOf(FloatArray(2))
         interpreter.run(input,scores)
-        return Vision.classify(context,bitmap,ratio,scores[0][1])
+        return scores[0][1]
     }
 
     fun close(){

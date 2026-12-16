@@ -20,6 +20,7 @@
 "nl.vanvrouwerff.iptv.player.FrameRateMatcherTest","11","0","0","0"
 "nl.vanvrouwerff.iptv.player.FrameRateProbeTest","11","0","0","0"
 "nl.vanvrouwerff.iptv.player.PlayerControlsFormatTest","2","0","0","0"
+"nl.vanvrouwerff.iptv.player.ScanRecoveryTest","2","0","0","0"
 "nl.vanvrouwerff.iptv.player.ScanStatsTest","3","0","0","0"
 "nl.vanvrouwerff.iptv.ui.channels.NormalizeForSearchTest","2","0","0","0"
 "nl.vanvrouwerff.iptv.ui.seriesdetail.ComputeNextUpTest","3","0","0","0"

@@ -19,7 +19,7 @@ internal object Vision {
     private var nano:OrtSession?=null
     private var clip:OrtSession?=null
     private var prompts=FloatArray(21*512)
-    private var initialized=false
+    private var retryAt=0L
     private val pixels=IntArray(256*256)
     private val input=FloatArray(3*256*256)
     private val tensorBuffer=ByteBuffer.allocateDirect(3*256*256*4).order(ByteOrder.nativeOrder()).asFloatBuffer()
@@ -69,10 +69,11 @@ internal object Vision {
         return FloatArray(6){i->maxOf(scores[9+2*i],scores[10+2*i])-neutral}
     }
     @Synchronized fun classify(c:Context,image:Bitmap,ratio:Float,base:Float):FrameScores {
-        if(!initialized){
-            initialized=true
-            nano=runCatching { load(c,"Nano-s1-v3-nano-convnext.int8.onnx") }.getOrNull()
-            clip=runCatching {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if ((nano == null || clip == null) && now >= retryAt) {
+            retryAt = now + 30000
+            if (nano == null) nano=runCatching { load(c,"Nano-s1-v3-nano-convnext.int8.onnx") }.getOrNull()
+            if (clip == null) clip=runCatching {
                 ByteBuffer.wrap(c.assets.open("prompts.bin").use { it.readBytes() })
                     .order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer().get(prompts)
                 load(c,"vision.onnx")

@@ -92,6 +92,23 @@ class PlayerActivity : ComponentActivity() {
      * the built-in controller (seek, pause, subtitle button) that the user can't otherwise
      * reach — the AndroidView inside a Compose tree never gets traversed by D-pad focus.
      */
+    internal var compatibilityVideo by mutableStateOf(false)
+        private set
+
+    internal fun switchVideoOutput() {
+        val p = player ?: return
+        playerViewRef?.player = null
+        playerViewRef = null
+        compatibilityVideo = !compatibilityVideo
+        val params = p.trackSelectionParameters as? DefaultTrackSelector.Parameters ?: return
+        if (compatibilityVideo) {
+            savedTunneling = params.tunnelingEnabled
+            p.trackSelectionParameters = params.buildUpon().setTunnelingEnabled(false).build()
+        } else {
+            p.trackSelectionParameters = params.buildUpon().setTunnelingEnabled(savedTunneling).build()
+        }
+    }
+    private var savedTunneling = false
     private var playerViewRef: PlayerView? = null
 
     private var channels: List<Channel> = emptyList()
@@ -262,6 +279,7 @@ class PlayerActivity : ComponentActivity() {
                         } else null,
                         onSelectChannelGroup = ::selectChannelGroup,
                         onZapFromList = ::zapFromList,
+                        compatibilityVideo = compatibilityVideo,
                         onPlayerViewReady = { view -> playerViewRef = view },
                         onSelectAspect = { aspectMode = it },
                         onSelectAudio = ::applyAudioSelection,
@@ -675,7 +693,7 @@ class PlayerActivity : ComponentActivity() {
             p.setMediaItem(MediaItem.fromUri(url))
         }
         p.prepare()
-        family.bind(p,url,channel,seriesMeta?.seriesName) { playerViewRef?.videoSurfaceView as? android.view.SurfaceView }
+        family.bind(p,url,channel,seriesMeta?.seriesName) { playerViewRef?.videoSurfaceView }
         val app = IptvApp.get()
         val profileId = app.activeProfileId.value
         if (Catchup.isCatchupId(channel.id)) return
@@ -1097,7 +1115,7 @@ class PlayerActivity : ComponentActivity() {
                     .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
                     .setPreferredTextLanguage(subtitles)
             }
-            (builder as? DefaultTrackSelector.Parameters.Builder)?.setTunnelingEnabled(tunneling)
+            (builder as? DefaultTrackSelector.Parameters.Builder)?.setTunnelingEnabled(tunneling && !compatibilityVideo)
             if (player === p) p.trackSelectionParameters = builder.build()
         }
     }
