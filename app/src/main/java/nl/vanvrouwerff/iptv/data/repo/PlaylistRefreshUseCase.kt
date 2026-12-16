@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import nl.vanvrouwerff.iptv.data.db.CategoryEntity
 import nl.vanvrouwerff.iptv.data.db.ChannelDao
 import nl.vanvrouwerff.iptv.data.db.toEntity
 import nl.vanvrouwerff.iptv.data.remote.HttpClient
@@ -135,12 +134,7 @@ class PlaylistRefreshUseCase(
 
         val t0 = SystemClock.elapsedRealtime()
         val channels = snapshot.channels.mapIndexed { i, c -> c.toEntity(i) }
-        val categories = snapshot.channels
-            .mapNotNull { c -> c.groupTitle?.let { it to c.type.name } }
-            .distinct()
-            .mapIndexed { i, (name, type) ->
-                CategoryEntity(id = name, name = name, sortIndex = i, type = type)
-            }
+        val categories = snapshot.categoryEntities()
         val t1 = SystemClock.elapsedRealtime()
         Log.i(TAG, "Built ${channels.size} entities + ${categories.size} categories in ${t1 - t0}ms")
 

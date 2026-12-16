@@ -53,10 +53,12 @@ interface ChannelDao {
     @Query("SELECT * FROM categories ORDER BY sortIndex ASC")
     fun observeCategories(): Flow<List<CategoryEntity>>
 
-    /** Every group title present for a type, in catalogue order. NULL = uncategorised. */
+    /** Join one row per nonempty group, keeping uncategorised and legacy rows visible. */
     @Query(
-        "SELECT groupTitle FROM channels WHERE type = :type " +
-            "GROUP BY groupTitle ORDER BY MIN(sortIndex) ASC",
+        "SELECT g.groupTitle FROM (" +
+            "SELECT groupTitle, MIN(sortIndex) AS firstItem FROM channels WHERE type = :type GROUP BY groupTitle" +
+            ") AS g LEFT JOIN categories AS c ON c.type = :type AND c.id = g.groupTitle " +
+            "ORDER BY COALESCE(c.sortIndex, 2147483647), g.firstItem",
     )
     fun observeGroupTitlesByType(type: String): Flow<List<String?>>
 

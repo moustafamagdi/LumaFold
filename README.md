@@ -2,9 +2,15 @@
 
 Native Android IPTV player with a local scene editor and family filtering.
 
-**[Download the Android test build](https://github.com/moustafamagdi/LumaFold/releases/tag/v0.1.0-alpha.17)** · [Build and install](STATUS.md) · [Research](Research.md) · [Test results](tests.csv) · [License](LICENSE)
+**[Download the Android test build](https://github.com/moustafamagdi/LumaFold/releases/tag/v0.1.0-alpha.18)** · [Build and install](STATUS.md) · [Research](Research.md) · [Test results](tests.csv) · [License](LICENSE)
 
 > This prototype has partial filtering coverage. Use synthetic or disposable test sources only. Stream URLs and library caches may contain credentials.
+
+## Provider category order • Alpha 18
+
+After updating, choose Menu → Refresh library once. [Live TV](Live18.png), [Movies](Movies18.png) and [Series](Series18.png) each follow their Xtream category list. Shortcuts such as Continue watching stay above provider groups. Sort changes only the grid. Empty and filtered groups are omitted. Identical group titles within a type still share one group. Without a category list, named groups retain first-appearance order.
+
+Tested on the Android emulator with synthetic category IDs 94, 2, 15 and streams supplied in reverse group order. Checked the stored ranks and the three screens. [Reversing date order](Sorted18.png) kept group order intact. [Selecting the second group](Arabic18.png) showed its own movies. 122 unit tests passed, one skipped. Debug APK v2 signature verified.
 
 ## Grid search and Family remote access • Alpha 17
 
@@ -30,6 +36,12 @@ Choose Menu → Refresh library once after upgrading. Use Sort above the groups 
 - [Benchmark script](Benchmark.ps1) and [empty-catalog baseline](baseline.csv)
 - [Build log](build-result.txt) and [upstream documentation](UPSTREAM.md)
 
+
+## Provider category order • Alpha 18
+
+After updating, choose Menu → Refresh library once. [Live TV](Live18.png), [Movies](Movies18.png) and [Series](Series18.png) each follow their Xtream category list. Shortcuts such as Continue watching stay above provider groups. Sort changes only the grid. Empty and filtered groups are omitted. Identical group titles within a type still share one group. Without a category list, named groups retain first-appearance order.
+
+Tested on the Android emulator with synthetic category IDs 94, 2, 15 and streams supplied in reverse group order. Checked the stored ranks and the three screens. [Reversing date order](Sorted18.png) kept group order intact. [Selecting the second group](Arabic18.png) showed its own movies. 122 unit tests passed, one skipped. Debug APK v2 signature verified.
 
 ## Grid search and Family remote access • Alpha 17
 
@@ -146,7 +158,7 @@ Tap Family or press remote Menu. Mark start, resume, then mark end and edit. Cho
 
 ## Build and evidence
 
-JDK 17, SDK platform and Build Tools 36, Gradle 8.11.1, AGP 8.9.1. Set ANDROID_HOME and JAVA_HOME. On Windows run `gradlew.bat :app:assembleDebug :app:testDebugUnitTest`. Output app/build/outputs/apk/debug/app-debug.apk. Network needed for uncached build dependencies. Local Gradle 8.11.1 used here. APK v2 verified. SHA256 E7D3D9B3190DFF11179355B3A4B309572F087C11BAFC5594936902410D3BBD9E.
+JDK 17, SDK platform and Build Tools 36, Gradle 8.11.1, AGP 8.9.1. Set ANDROID_HOME and JAVA_HOME. On Windows run `gradlew.bat :app:assembleDebug :app:testDebugUnitTest`. Output app/build/outputs/apk/debug/app-debug.apk. Network needed for uncached build dependencies. Local Gradle 8.11.1 used here. APK v2 verified. SHA256 31ADF6C3EF76070FEB73F8F80A4367D181670011730E42F024691A15FCD3E03F.
 
 100 JVM tests passed and one optional network test was skipped, including seven new SceneTest methods for timing, fallback, effects, merging, missing ends and 10,000 M3U items. See tests.csv and build-result.txt. Android 36 x86_64 handheld emulator cold launch, lab playback, Menu key, interval save at 20629–25629 ms, force-stop and D-pad Down/Center relaunch with four rows observed. PNGs document these steps. Skip.png shows 10.333 s and one action, Mask.png black, Restored.png 20.400 s. No audio output on emulator. Exact frame leakage and volume restoration need physical measurement.
 

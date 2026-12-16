@@ -63,12 +63,14 @@ class XtreamPlaylistRepository(
             if (e.code() !in listOf(404,405,501)) throw e
             emptyList()
         }
+        val order = mutableMapOf<ContentType, List<String>>()
         val liveCats = categories { api.getLiveCategories(username, password) }
         val liveStreams = try { api.getLiveStreams(username, password) }
         catch (e: retrofit2.HttpException) {
             if (e.code() != 404) throw e
             emptyList()
         }
+        order[ContentType.TV] = liveCats.map { it.categoryName }
         val live = mapLive(liveCats, liveStreams)
         Log.i(TAG, "Live: ${live.size} channels kept, ${liveCats.size} categories")
         onProgress(ImportProgress(ImportProgress.Stage.Live, live.size))
@@ -77,6 +79,7 @@ class XtreamPlaylistRepository(
             val cats = categories { api.getVodCategories(username, password) }
             val streams = api.getVodStreamsStream(username, password)
                 .useStream { ListSerializer(XtreamVodStream.serializer()).decodeFrom(it) }
+            order[ContentType.MOVIE] = cats.map { it.categoryName }
             val mapped = mapVod(cats, streams)
             Log.i(TAG, "VOD: ${mapped.size} movies kept (of ${streams.size}), ${cats.size} categories")
             onProgress(ImportProgress(ImportProgress.Stage.Movies, mapped.size))
@@ -88,6 +91,7 @@ class XtreamPlaylistRepository(
             val cats = categories { api.getSeriesCategories(username, password) }
             val list = api.getSeriesStream(username, password)
                 .useStream { ListSerializer(XtreamSeries.serializer()).decodeFrom(it) }
+            order[ContentType.SERIES] = cats.map { it.categoryName }
             val mapped = mapSeries(cats, list)
             Log.i(TAG, "Series: ${mapped.size} shows kept (of ${list.size}), ${cats.size} categories")
             onProgress(ImportProgress(ImportProgress.Stage.Series, mapped.size))
@@ -115,7 +119,7 @@ class XtreamPlaylistRepository(
             .onFailure { Log.e(TAG, "EPG fetch/parse failed", it) }
             .getOrElse { emptyList() }
 
-        PlaylistSnapshot(channels = keptChannels, programmes = programmes)
+        PlaylistSnapshot(channels = keptChannels, programmes = programmes, categoryOrder = order)
     }
 
     override suspend fun fetchProgrammes(epgKeys: Set<String>): List<ProgrammeEntity> =
