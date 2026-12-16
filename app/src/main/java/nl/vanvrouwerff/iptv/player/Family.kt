@@ -1,5 +1,10 @@
 package nl.vanvrouwerff.iptv.player
 import android.app.*
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.*
+import nl.vanvrouwerff.iptv.data.Channel
+import nl.vanvrouwerff.iptv.data.ContentType
+import androidx.media3.common.text.CueGroup
 import android.view.*
 import android.widget.*
 import androidx.media3.common.*
@@ -39,7 +44,39 @@ class Family(val a:Activity):Player.Listener{
  var timeline=listOf<Scene>()
  fun rebuild(){timeline=withCommunity(rows,community);bar.invalidate()}
  var volume:Float?=null
- var enabled=true
+ var enabled=prefs.getBoolean("enabled",true)
+ private var visual:LocalScreen?=null
+ private var video:()->SurfaceView?={null}
+ private var vod=false
+ private var status=""
+ private var hold=0L
+ private var cueUntil=0L
+ private var nextSample=0L
+ private var generation=0L
+ private var rating=""
+ private var ratingJob:Job?=null
+ private var lookup:Job?=null
+ private var autoLookup:()->Unit={}
+ private fun resetSamples(){
+    generation++;hold=0;cueUntil=0;nextSample=0
+ }
+ override fun onCues(cueGroup:CueGroup){
+    cueUntil=if(enabled && vod && cueGroup.cues.any { flagged(it.text?.toString().orEmpty()) })
+        (p?.currentPosition ?: 0L)+4500 else 0L
+    tick()
+ }
+ private fun sample(q:ExoPlayer,now:Long){
+    if(!vod || !enabled || now<nextSample || !q.isPlaying || q.isCurrentMediaItemLive)return
+    nextSample=now+650
+    val current=generation
+    val screen=visual ?: LocalScreen(a.applicationContext).also { visual=it }
+    screen.sample(video()){ score ->
+        if(current==generation && enabled){
+            status=if(score==null)"Scan unavailable" else "Scanning"
+            hold=visualHold(score,android.os.SystemClock.elapsedRealtime(),hold)
+        }
+    }
+ }
  var mark=-1L
  var offset=0L
  var pad=0L
@@ -50,11 +87,43 @@ class Family(val a:Activity):Player.Listener{
  var active=false
  val loop=object:Runnable{override fun run(){tick();if(p!=null)button.postDelayed(this,90)}}
  fun stop(){
+ ratingJob?.cancel();rating="";lookup?.cancel();autoLookup={};resetSamples();visual?.close();visual=null;video={null};status=""
  seeking=false;revealAt=0;button.removeCallbacks(loop);p?.removeListener(this);restore();p=null
  }
- fun bind(player:ExoPlayer,url:String,title:String,movie:Boolean){
+ fun bind(player:ExoPlayer,url:String,item:Channel,seriesName:String?,surface:()->SurfaceView?){
+ val title=item.name
+ val movie=item.type==ContentType.MOVIE
  stop();p=player;key=movieKey(url)
- community=if(movie)runCatching{decode(prefs.getString(communityKey(url,title),"[]")!!)}.getOrDefault(emptyList()) else emptyList()
+ community=if(movie && !prefs.getBoolean(communityKey(url,title)+"off",false))runCatching{decode(prefs.getString(communityKey(url,title),"[]")!!)}.getOrDefault(emptyList()) else emptyList()
+ video=surface
+ vod=item.type!=ContentType.TV
+ val planKey=communityKey(url,title)
+ autoLookup={
+    if(vod && rating.isBlank()){
+        ratingJob=(a as PlayerActivity).lifecycleScope.launch {
+            val value=withContext(Dispatchers.IO){
+                familyRatings.lookup(!movie,if(movie)title else seriesName ?: title)
+            }
+            if(value!=null && enabled && isActive){
+                rating=value
+                Toast.makeText(a,value+" • General rating only",Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+    if(movie && community.isEmpty() && !prefs.getBoolean(planKey+"off",false)){
+        lookup=(a as PlayerActivity).lifecycleScope.launch {
+            val plan=try { withContext(Dispatchers.IO){ providerPlan(item.id,title,url) } }
+                catch(e:CancellationException){throw e}
+                catch(_:Exception){null}
+            if(plan!=null && isActive && enabled && p===player){
+                community=plan.rows
+                if(!prefs.contains("pad"))pad=350
+                rebuild();tick()
+            }
+        }
+    }
+ }
+ if(enabled)autoLookup()
  mark=-1;last=-1;count=0;active=false
  offset=prefs.getLong(key+"o",0);pad=prefs.getLong("pad",0)
  rows=decode(prefs.getString(key,if(url=="asset:///lab.mp4") """[[5000,10000,0,"Demo",3,40000],[14000,19000,3,"Demo",3,40000],[24000,28000,1,"Demo",3,40000]]""" else "[]")!!)
@@ -77,6 +146,7 @@ class Family(val a:Activity):Player.Listener{
  fun restore(){volume?.let{p?.volume=it};volume=null;cover.visibility=8}
  override fun onEvents(player:Player,events:Player.Events){tick();bar.invalidate()}
  override fun onPositionDiscontinuity(oldPosition:Player.PositionInfo,newPosition:Player.PositionInfo,reason:Int){
+ resetSamples()
  if(reason==Player.DISCONTINUITY_REASON_SEEK && newPosition.positionMs<last && oldPosition.positionMs>=last)last=-1
  tick()
  }
@@ -91,22 +161,26 @@ class Family(val a:Activity):Player.Listener{
     else if(now>=revealAt)seeking=false
  }
  val e=if(enabled)evaluate(if(q.isCurrentMediaItemLive)rows else timeline,pos,q.duration,offset,pad,q.isCurrentMediaItemSeekable && !q.isCurrentMediaItemLive) else Effect()
+ sample(q,now)
+ val block=enabled && now<hold
+ val speech=enabled && pos<cueUntil
  val jump=e.seek>pos && last!=e.seek
  if(jump){seeking=true;revealAt=0}
  val hit=e.mute||e.cover||e.seek>pos
  if(hit&&!active)count++
  active=hit
- cover.visibility=if(seeking||e.cover||e.seek>pos)0 else 8
- if(seeking||e.mute||e.seek>pos){if(volume==null)volume=q.volume;q.volume=0f}
+ cover.visibility=if(block||seeking||e.cover||e.seek>pos)0 else 8
+ if(block||speech||seeking||e.mute||e.seek>pos){if(volume==null)volume=q.volume;q.volume=0f}
  else{volume?.let{q.volume=it};volume=null}
- val label=(if(enabled)t("Family","العائلة") else t("Off","متوقف"))+"  •  "+(if(timeline.isEmpty())t("No data","لا بيانات") else t("Partial","جزئي")+" $count/${timeline.size}")+"  "+e.warning+
+ val label=(if(enabled)t("Family","العائلة") else t("Off","متوقف"))+"  •  "+(if(timeline.isEmpty())"No times" else t("Partial","جزئي")+" $count/${timeline.size}")+"  "+e.warning+(if(enabled && vod && status.isNotEmpty())" • "+when { block->"Visual block";speech->"Subtitle mute";else->status } else "")+
     when {
         community.isEmpty() || !enabled -> ""
         q.isCurrentMediaItemLive -> " • Live: auto off"
         q.duration<=0 -> " • Checking runtime"
         kotlin.math.abs(q.duration-community.first().duration)>2000 -> " • Version mismatch"
         !q.isCurrentMediaItemSeekable -> " • Hide + mute"
-        else -> " • Auto Skip"
+        community.none { it.action==0 } -> " • Warnings only"
+        else -> " • Auto Skip (unverified)"
     }
  if(button.text.toString()!=label)button.text=label
  if(jump){last=e.seek;q.seekTo(last)}
@@ -116,16 +190,25 @@ class Family(val a:Activity):Player.Listener{
  val now=q.currentPosition
  val resume=q.playWhenReady
  q.pause()
- val choices=listOf(if(enabled)t("Disable filters","تعطيل") else t("Enable filters","تفعيل"),t("Mark start","تحديد البداية"),t("Mark end & edit","تحديد النهاية وتحرير"),t("Add interval","إضافة فترة"),t("Offset / padding","الإزاحة والهامش"),t("Export JSON","تصدير"),t("Import JSON","استيراد"))+rows.map{"${it.start} – ${it.end}  ${it.category} • ${actions[it.action]}"} + community.map { "Preview skip • ${stamp(it.start)} • ${it.category}" }
- AlertDialog.Builder(a).setTitle("$now ms   /   "+t("Partial only","تغطية جزئية")+"   •   $mark").setItems(choices.toTypedArray()){_,i->
+ val previews=community.filter { it.action==0 }
+ val choices=listOf(if(enabled)t("Disable filters everywhere","تعطيل") else t("Enable filters everywhere","تفعيل"),t("Mark start","تحديد البداية"),t("Mark end & edit","تحديد النهاية وتحرير"),t("Add interval","إضافة فترة"),t("Offset / padding","الإزاحة والهامش"),t("Export JSON","تصدير"),t("Import JSON","استيراد"))+rows.map{"${it.start} – ${it.end}  ${it.category} • ${actions[it.action]}"} + previews.map { "Preview skip • ${stamp(it.start)} • ${it.category}" }
+ AlertDialog.Builder(a).setTitle((if(enabled && rating.isNotBlank())rating+"\n" else "")+"$now ms   /   "+t("Partial only","تغطية جزئية")+"   •   $mark").setItems(choices.toTypedArray()){_,i->
  when(i){
- 0->{enabled=!enabled;tick()}
+ 0->{
+    enabled=!enabled
+    prefs.edit().putBoolean("enabled",enabled).apply()
+    resetSamples()
+    if(enabled)autoLookup() else {
+        ratingJob?.cancel();lookup?.cancel();visual?.close();visual=null;status=""
+    }
+    tick()
+ }
  1->mark=now
  2,3->edit(-1,Scene(if(i==2&&mark>=0)mark else now,if(i==2)now else now+5000,0,cats.last(),3,q.duration.coerceAtLeast(0)))
  4->settings()
  5,6->(a as PlayerActivity).file(i,key)
  else->if(i-7<rows.size)edit(i-7,rows[i-7]) else {
-     val scene=community[i-7-rows.size]
+     val scene=previews[i-7-rows.size]
      if(q.isCurrentMediaItemSeekable && !q.isCurrentMediaItemLive){
          q.seekTo((scene.start+offset-pad-5000).coerceAtLeast(0))
          q.play()

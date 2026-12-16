@@ -672,7 +672,7 @@ class PlayerActivity : ComponentActivity() {
             p.setMediaItem(MediaItem.fromUri(url))
         }
         p.prepare()
-        family.bind(p,url,channel.name,channel.type == ContentType.MOVIE)
+        family.bind(p,url,channel,seriesMeta?.seriesName) { playerViewRef?.videoSurfaceView as? android.view.SurfaceView }
         val app = IptvApp.get()
         val profileId = app.activeProfileId.value
         if (Catchup.isCatchupId(channel.id)) return

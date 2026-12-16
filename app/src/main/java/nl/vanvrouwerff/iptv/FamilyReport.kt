@@ -41,7 +41,9 @@ fun showFamilyReport(context: Context, report: String? = null, demo: Boolean = f
     lateinit var remove: Button
     fun renderButtons() {
         enable.visibility=if (storageKey!=null && plan!=null) 0 else 8
-        remove.visibility=if (storageKey!=null && store.contains(storageKey)) 0 else 8
+        remove.visibility=if (storageKey!=null) 0 else 8
+        if(storageKey!=null)remove.text=if(store.getBoolean(storageKey+"off",false))
+            "Restore automatic skips for this movie" else "Turn off automatic skips for this movie"
     }
     var job: Job? = null
     val duration=field("duration_secs")?.toLongOrNull()?.takeIf { it in 1L..86400L }?.times(1000) ?: 0L
@@ -89,31 +91,31 @@ fun showFamilyReport(context: Context, report: String? = null, demo: Boolean = f
             } finally { check.isEnabled=true; id.isEnabled=true }
         }
     }
-    enable=button("Enable Auto Skip for this movie") {
+    enable=button("Review and save custom timing plan") {
         val candidate=plan ?: return@button
         val target=storageKey ?: return@button
         if (id.text.toString().trim()!=checkedId) { id.error="Check this ID first"; return@button }
         val ref=candidate.rows.first().duration
         val preview=candidate.times()
         val caution=if(candidate.source=="MovieHavenDB") "Confirm the same cut." else
-            "No source runtime. The duration above is from your IPTV provider. Only enable if you checked these times on this copy."
+            "No source runtime. The listed duration is from your IPTV provider. Only enable if you checked these times on this copy."
         AlertDialog.Builder(context).setTitle("Confirm movie and edition")
-            .setMessage("$caution\nLibrary: ${movie.name}\nSource: ${candidate.source} • ${candidate.title} • ${candidate.imdb}\nTMDB #$checkedId · ${ref/1000.0}s · ${candidate.rows.size} skips\n$preview\n\nUnverified community times. A runtime difference over 2 seconds disables automatic skips. Your manual scenes take priority. Default padding is 350 ms unless you set a custom value.")
+            .setMessage("$caution\nLibrary: ${movie.name}\nSource: ${candidate.source} • ${candidate.title} • ${candidate.imdb}\nTMDB #$checkedId · ${ref/1000.0}s · ${candidate.rows.size} intervals\n$preview\n\nUnverified community times. A runtime difference over 2 seconds disables automatic skips. Your manual scenes take priority. Default padding is 350 ms unless you set a custom value.")
             .setPositiveButton("Timing checked • Enable") { _,_ ->
-                store.edit().putString(target,encodeScenes(candidate.rows)).putString(target+"source","${candidate.source} • ${candidate.imdb} • TMDB $checkedId").apply()
+                store.edit().remove(target+"off").putString(target,encodeScenes(candidate.rows)).putString(target+"source","${candidate.source} • ${candidate.imdb} • TMDB $checkedId").apply()
                 plan=null
                 renderButtons()
                 Toast.makeText(context,"Auto Skip saved. Press Play to use it.",Toast.LENGTH_LONG).show()
             }.setNegativeButton("Cancel",null).show()
     }
-    remove=button("Auto Skip enabled • Turn off") {
-        storageKey?.let { store.edit().remove(it).remove(it+"source").apply() }
+    remove=button("Turn off automatic skips for this movie") {
+        storageKey?.let { store.edit().putBoolean(it+"off",!store.getBoolean(it+"off",false)).apply() }
         renderButtons()
     }
     renderButtons()
     box.addView(output)
     box.addView(extra)
-    output.text="On request, public movie IDs go to Wikidata and GitHub, plus MediaBleach if configured. No IPTV credentials or stream URLs."
+    output.text="Xtream movie skips are automatic when matched. Family → Disable filters everywhere stops all filtering. On request, public movie IDs go to Wikidata and GitHub, plus MediaBleach if configured. No IPTV credentials or stream URLs."
     val keyStatus=label("")
     fun status() { keyStatus.text=if(prefs.contains("key")) "Personal key saved" else "Optional key for detailed warnings" }
     status()

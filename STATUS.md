@@ -1,6 +1,15 @@
 # LumaFold • Android prototype • 16 December 2026
 
-## Auto Skip • Alpha 9
+## Automatic family filtering • Alpha 10
+
+Press Play. Family → Disable filters everywhere persists across restarts. Family Report can turn off community skips for one movie or restore them. Automatic filtering may skip unrelated material and can miss scenes. No title is certified safe.
+
+* Xtream movies use provider metadata and a local ID index at playback. 376 movies have community records, 363 have at least one skip candidate. 1,555 intervals are short enough for consideration, 53 longer intervals only warn. Manual plans take priority. Provider duration must agree with playback within two seconds. This cannot verify the original cut. Lookup can finish after playback starts.
+* VODU ratings cover 7,216 movie and 4,613 series title/year records, not episode timestamps. Ambiguous titles are ignored. Title-only matches are approximate. No new episode skip feed.
+* Movies and episodes sample the rendered surface locally every 650 ms when possible. A model score of 0.90 or above triggers a temporary black overlay and mute for 1.5 seconds, refreshed on further detections. Reactive only. Initial frames may show. Protected surfaces, devices and performance can limit scanning. No frames saved or uploaded. Active English and Arabic text cues matching a small word list trigger a mute up to 4.5 seconds or until cues change. No audio analysis. Live TV excluded from these automatic checks.
+* Emulator, synthetic sources only. [Movie without a saved plan](Final10.png), [preview](Times10.png), [position after jump](Jump10.png), [series test](Narcos10.png), [persisted off](Persist10.png). 106 JVM tests passed, 1 skipped. No real explicit footage, accuracy benchmark or physical TV test. Synthetic Titanic metadata gave three intervals and preview of the first jumped to approximately 5049 seconds. Mock Narcos S1E1 showed series rating and scanning with no intervals. Earlier results below are historical.
+
+## Previous Auto Skip • Alpha 9
 
 Movies → More info → Family Report → Check content warnings. Review the movie, year and timestamps against your copy before enabling. The offline VideoSkip index via CleanStream has 1,555 intervals across 363 films, including 361 with local TMDB mappings. Optional online ratings can be requested with the checkbox. A saved MediaBleach key also enables network checks. On a local miss the existing online lookup runs.
 
@@ -60,7 +69,7 @@ Tap Family or press remote Menu. Mark start, resume, then mark end and edit. Cho
 
 ## Build and evidence
 
-JDK 17, SDK platform and Build Tools 36, Gradle 8.11.1, AGP 8.9.1. Set ANDROID_HOME and JAVA_HOME. On Windows run `gradlew.bat :app:assembleDebug :app:testDebugUnitTest`. Output app/build/outputs/apk/debug/app-debug.apk. Network needed for uncached build dependencies. Local Gradle 8.11.1 used here. APK v2 verified. SHA256 C6E8B65E4FBEB30BC5F3E5744333B4D4CFD204B3D5F0507ED1BA8C73F77A9C16.
+JDK 17, SDK platform and Build Tools 36, Gradle 8.11.1, AGP 8.9.1. Set ANDROID_HOME and JAVA_HOME. On Windows run `gradlew.bat :app:assembleDebug :app:testDebugUnitTest`. Output app/build/outputs/apk/debug/app-debug.apk. Network needed for uncached build dependencies. Local Gradle 8.11.1 used here. APK v2 verified. SHA256 035BC427A473B03F290C46231633B6E9282DFADFA38731D23F802E3F812A7E01.
 
 100 JVM tests passed and one optional network test was skipped, including seven new SceneTest methods for timing, fallback, effects, merging, missing ends and 10,000 M3U items. See tests.csv and build-result.txt. Android 36 x86_64 handheld emulator cold launch, lab playback, Menu key, interval save at 20629–25629 ms, force-stop and D-pad Down/Center relaunch with four rows observed. PNGs document these steps. Skip.png shows 10.333 s and one action, Mask.png black, Restored.png 20.400 s. No audio output on emulator. Exact frame leakage and volume restoration need physical measurement.
 
@@ -78,6 +87,7 @@ Export and import from Family via system picker. UTF-8 JSON array for the curren
 4. Add versioned provider records, overrides, offline subtitle dictionaries, permitted API adapters with timeout, deduplication, 429 backoff and expiration. Repeat benchmark with authorized data. No paid services or infrastructure provisioned.
 
 Upstream README and docs describe the original project. This file takes precedence for this fork.
+
 
 
 

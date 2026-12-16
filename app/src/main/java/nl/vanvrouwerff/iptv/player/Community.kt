@@ -15,14 +15,16 @@ class Community(private val index:JsonObject) {
         val rows=movie.getValue("rows").jsonArray.map {
             val fields=it.jsonArray
             val severity=when(fields[3].jsonPrimitive.content) { "high" -> 5; "low" -> 1; else -> 3 }
-            Scene(fields[0].jsonPrimitive.long,fields[1].jsonPrimitive.long,0,
+            val start=fields[0].jsonPrimitive.long
+            val end=fields[1].jsonPrimitive.long
+            Scene(start,end,if(end-start>179300L)4 else 0,
                 "VideoSkip • "+fields[2].jsonPrimitive.content,severity,duration)
         }.sortedBy { it.start }
-        if(rows.isEmpty() || rows.any { it.start<0 || it.end-it.start !in 1..179300L })return null
+        if(rows.isEmpty() || rows.any { it.start<0 || it.end-it.start !in 1..600000L })return null
         return SkipPlan(movie.getValue("title").jsonPrimitive.content,imdb,rows,"VideoSkip via CleanStream")
     }
 }
 
 fun SkipPlan.canBind()=rows.all { it.duration in 1L..86400000L && it.end<=it.duration }
-fun SkipPlan.times()=rows.joinToString("\n") { "${stamp(it.start)} – ${stamp(it.end)}  ${it.category}" }
+fun SkipPlan.times()=rows.joinToString("\n") { "${if(it.action==4)"Warn" else "Skip"} • ${stamp(it.start)} – ${stamp(it.end)}  ${it.category}" }
 
