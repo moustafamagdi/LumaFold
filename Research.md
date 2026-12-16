@@ -21,3 +21,9 @@ Alpha 7 adds opt-in Wikidata and MovieHavenDB queries plus optional personal Med
 
 Run `pwsh -File Benchmark.ps1` or pipe ./Benchmark.ps1 to Export-Csv. baseline.csv has 100 films and 12 episodes. Empty local catalog yielded zero matched rows, warnings or intervals and zero API calls. External coverage and latency are unmeasured. Optional coverage.json maps exact titles to objects containing warning, start, end, category, edition and latency. This measures local lookup only. Synthetic playback results are separate in STATUS.md.
 
+
+## Alpha 9 • offline intervals
+
+[CleanStream seed](https://github.com/ameen-roayan/stremio-cleanstream/blob/b6d4e8c7d8b2207c88aa005dc5c99f8461ec01e4/data/seed-data.json) credits VideoSkip. Repository MIT notice included in [assets](app/src/main/assets/CleanStream-LICENSE.txt). No separate upstream VideoSkip licensing confirmation obtained. Recheck before public distribution. Extracted only movie IMDb IDs, titles, years and videoskip-import timing, category and severity fields. Excluded samples and intervals outside 1–179300 ms. Added unique IMDb P345 to TMDB P4947 mappings from Wikidata (CC0). No automatic rescaling. No cut identification. Data is a pinned snapshot.
+
+[Does It Get Awkward](https://doesitgetawkward.com/movie/titanic-1997) lists a different runtime and boundaries. Manual comparison only per [terms](https://doesitgetawkward.com/terms). No scraping or import. No additional approved feed verified for CineGuard, Skipit or NSFWhen.

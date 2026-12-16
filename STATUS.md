@@ -1,6 +1,14 @@
-# LumaFold • Android prototype • 15 December 2026
+# LumaFold • Android prototype • 16 December 2026
 
-## Auto Skip • Alpha 8
+## Auto Skip • Alpha 9
+
+Movies → More info → Family Report → Check content warnings. Review the movie, year and timestamps against your copy before enabling. The offline VideoSkip index via CleanStream has 1,555 intervals across 363 films, including 361 with local TMDB mappings. Optional online ratings can be requested with the checkbox. A saved MediaBleach key also enables network checks. On a local miss the existing online lookup runs.
+
+No reference cut is supplied. Auto Skip needs explicit confirmation and a valid provider duration. A playback duration difference over two seconds disables jumps. Equal duration cannot verify alignment. Family → Preview skip starts five seconds before a saved boundary. Disable filters before preview if reviewing original content privately. Coverage is partial.
+
+102 tests passed, 1 FamilyApiTest skipped. Android emulator with synthetic 11,193 s MP4, TMDB 597, no film footage. Previewed intervals 1, 3, 2 separately. Player positions after the jumps were 5050394, 5529323 and 5443225 ms. See [confirmation](Confirm9.png), [preview menu](Menu9.png), [first](After9.png), [third](Second9.png) and [all three](All9.png). Rebuilt and rechecked confirmation after wording and optional online rating control changes. Real IPTV alignment remains untested.
+
+## Previous Auto Skip • Alpha 8
 
 Movies → More info → Family Report → Check content warnings. When complete MovieHavenDB intervals exist, tap Enable Auto Skip for this movie. Verify the title and cut, confirm and start playback. Turn off in the same report. No matching intervals? Use Family during playback to add a manual Skip. Age ratings and MediaBleach category summaries cannot supply boundaries.
 
@@ -52,7 +60,7 @@ Tap Family or press remote Menu. Mark start, resume, then mark end and edit. Cho
 
 ## Build and evidence
 
-JDK 17, SDK platform and Build Tools 36, Gradle 8.11.1, AGP 8.9.1. Set ANDROID_HOME and JAVA_HOME. On Windows run `gradlew.bat :app:assembleDebug :app:testDebugUnitTest`. Output app/build/outputs/apk/debug/app-debug.apk. Network needed for uncached build dependencies. Local Gradle 8.11.1 used here. APK v2 verified. SHA256 622F157DA3B411808844FE2F0F4C454DC281E5D8CEC034F3DD394781E5E4D96C.
+JDK 17, SDK platform and Build Tools 36, Gradle 8.11.1, AGP 8.9.1. Set ANDROID_HOME and JAVA_HOME. On Windows run `gradlew.bat :app:assembleDebug :app:testDebugUnitTest`. Output app/build/outputs/apk/debug/app-debug.apk. Network needed for uncached build dependencies. Local Gradle 8.11.1 used here. APK v2 verified. SHA256 C6E8B65E4FBEB30BC5F3E5744333B4D4CFD204B3D5F0507ED1BA8C73F77A9C16.
 
 100 JVM tests passed and one optional network test was skipped, including seven new SceneTest methods for timing, fallback, effects, merging, missing ends and 10,000 M3U items. See tests.csv and build-result.txt. Android 36 x86_64 handheld emulator cold launch, lab playback, Menu key, interval save at 20629–25629 ms, force-stop and D-pad Down/Center relaunch with four rows observed. PNGs document these steps. Skip.png shows 10.333 s and one action, Mask.png black, Restored.png 20.400 s. No audio output on emulator. Exact frame leakage and volume restoration need physical measurement.
 
@@ -70,6 +78,7 @@ Export and import from Family via system picker. UTF-8 JSON array for the curren
 4. Add versioned provider records, overrides, offline subtitle dictionaries, permitted API adapters with timeout, deduplication, 429 backoff and expiration. Repeat benchmark with authorized data. No paid services or infrastructure provisioned.
 
 Upstream README and docs describe the original project. This file takes precedence for this fork.
+
 
 
 

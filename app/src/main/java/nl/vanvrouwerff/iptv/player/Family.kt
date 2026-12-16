@@ -116,7 +116,7 @@ class Family(val a:Activity):Player.Listener{
  val now=q.currentPosition
  val resume=q.playWhenReady
  q.pause()
- val choices=listOf(if(enabled)t("Disable filters","تعطيل") else t("Enable filters","تفعيل"),t("Mark start","تحديد البداية"),t("Mark end & edit","تحديد النهاية وتحرير"),t("Add interval","إضافة فترة"),t("Offset / padding","الإزاحة والهامش"),t("Export JSON","تصدير"),t("Import JSON","استيراد"))+rows.map{"${it.start} – ${it.end}  ${it.category} • ${actions[it.action]}"}
+ val choices=listOf(if(enabled)t("Disable filters","تعطيل") else t("Enable filters","تفعيل"),t("Mark start","تحديد البداية"),t("Mark end & edit","تحديد النهاية وتحرير"),t("Add interval","إضافة فترة"),t("Offset / padding","الإزاحة والهامش"),t("Export JSON","تصدير"),t("Import JSON","استيراد"))+rows.map{"${it.start} – ${it.end}  ${it.category} • ${actions[it.action]}"} + community.map { "Preview skip • ${stamp(it.start)} • ${it.category}" }
  AlertDialog.Builder(a).setTitle("$now ms   /   "+t("Partial only","تغطية جزئية")+"   •   $mark").setItems(choices.toTypedArray()){_,i->
  when(i){
  0->{enabled=!enabled;tick()}
@@ -124,7 +124,13 @@ class Family(val a:Activity):Player.Listener{
  2,3->edit(-1,Scene(if(i==2&&mark>=0)mark else now,if(i==2)now else now+5000,0,cats.last(),3,q.duration.coerceAtLeast(0)))
  4->settings()
  5,6->(a as PlayerActivity).file(i,key)
- else->edit(i-7,rows[i-7])
+ else->if(i-7<rows.size)edit(i-7,rows[i-7]) else {
+     val scene=community[i-7-rows.size]
+     if(q.isCurrentMediaItemSeekable && !q.isCurrentMediaItemLive){
+         q.seekTo((scene.start+offset-pad-5000).coerceAtLeast(0))
+         q.play()
+     } else if(resume)q.play()
+ }
  }
  if(i<2&&resume)q.play()
  }.setOnCancelListener{if(resume)q.play()}.show()
@@ -162,5 +168,6 @@ class Family(val a:Activity):Player.Listener{
  dlg.show()
  }
 }
+
 
 

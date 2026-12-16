@@ -1,5 +1,6 @@
 "name","tests","errors","failures","skipped"
 "AutoSkipTest","4","0","0","0"
+"CommunityTest","2","0","0","0"
 "FamilyApiTest","4","0","0","1"
 "MovieReportTest","4","0","0","0"
 "nl.vanvrouwerff.iptv.data.AdultContentTest","3","0","0","0"

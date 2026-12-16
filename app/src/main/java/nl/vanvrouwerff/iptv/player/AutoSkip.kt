@@ -3,7 +3,7 @@ package nl.vanvrouwerff.iptv.player
 import kotlinx.serialization.json.*
 import kotlin.math.roundToLong
 
-data class SkipPlan(val title:String, val imdb:String, val rows:List<Scene>)
+data class SkipPlan(val title:String, val imdb:String, val rows:List<Scene>, val source:String="MovieHavenDB")
 
 fun skipPlan(data:JsonObject, imdb:String):SkipPlan? {
     fun JsonObject.text(key:String) = (get(key) as? JsonPrimitive)?.contentOrNull

@@ -44,6 +44,11 @@ fun showFamilyReport(context: Context, report: String? = null, demo: Boolean = f
         remove.visibility=if (storageKey!=null && store.contains(storageKey)) 0 else 8
     }
     var job: Job? = null
+    val duration=field("duration_secs")?.toLongOrNull()?.takeIf { it in 1L..86400L }?.times(1000) ?: 0L
+    val catalog=lazy { context.assets.open("community.json").bufferedReader().use {
+        Community(Json.parseToJsonElement(it.readText()).jsonObject)
+    } }
+    val extra=CheckBox(context).apply { text="Also check online ratings for offline matches" }
     lateinit var check:Button
     check=button("Check content warnings") {
         val number=id.text.toString().trim()
@@ -56,18 +61,30 @@ fun showFamilyReport(context: Context, report: String? = null, demo: Boolean = f
         check.isEnabled=false
         id.isEnabled=false
         output.text="Looking up movie #$number…"
+        val online=extra.isChecked
         job=activity.lifecycleScope.launch {
             try {
                 val result=withContext(Dispatchers.IO) {
                     val key=prefs.getString("key",null)?.let { runCatching { Secret.open(it) }.getOrNull() }
                     var found: SkipPlan? = null
-                    val message=FamilyApi.lookup(number,key,supplied) { found=it }
-                    message to found
+                    val offline=catalog.value.match(number,supplied,duration)
+                    val message=if(offline!=null && key.isNullOrBlank() && !online) "" else
+                        FamilyApi.lookup(number,key,supplied) { found=it }
+                    val resolved=Regex("IMDb: (tt[0-9]+)").find(message)?.groupValues?.get(1)
+                    val local=if(message.startsWith("Conflicting")) null else
+                        catalog.value.match(number,resolved ?: supplied,duration)
+                    val summary=if(local!=null && found==null) {
+                        if(local.canBind())found=local
+                        "${local.title} • ${local.imdb}\n${local.source} • Partial, unverified. No reference cut. Check timing against your copy.\n${local.times()}\n"+
+                            (if(!local.canBind() && !demo)"Missing or incompatible provider runtime. Review only." else "")
+                    } else ""
+                    val combined=listOf(summary,message).filter { it.isNotBlank() }.joinToString("\n")
+                    combined to found
                 }
                 checkedId=number
                 plan=result.second
                 output.text="Results for TMDB #$number\n${result.first}" +
-                    (if (plan==null) "\nNo usable skip intervals found." else if (demo) "\nOpen Family Report on the movie to enable skipping." else "")
+                    (if (plan==null && !result.first.contains("VideoSkip")) "\nNo usable skip intervals found." else if (demo) "\nOpen Family Report on the movie to enable skipping." else "")
                 renderButtons()
             } finally { check.isEnabled=true; id.isEnabled=true }
         }
@@ -77,11 +94,13 @@ fun showFamilyReport(context: Context, report: String? = null, demo: Boolean = f
         val target=storageKey ?: return@button
         if (id.text.toString().trim()!=checkedId) { id.error="Check this ID first"; return@button }
         val ref=candidate.rows.first().duration
-        val preview=candidate.rows.take(5).joinToString("\n") { "${it.start/1000.0}–${it.end/1000.0}s  ${it.category}" }
+        val preview=candidate.times()
+        val caution=if(candidate.source=="MovieHavenDB") "Confirm the same cut." else
+            "No source runtime. The duration above is from your IPTV provider. Only enable if you checked these times on this copy."
         AlertDialog.Builder(context).setTitle("Confirm movie and edition")
-            .setMessage("Library: ${movie?.name}\nSource: ${candidate.title} • ${candidate.imdb}\nTMDB #$checkedId · ${ref/1000.0}s · ${candidate.rows.size} skips\n$preview\n\nUnverified community times. Confirm the same cut. A runtime difference over 2 seconds disables automatic skips. Your manual scenes take priority. Default padding is 350 ms unless you set a custom value.")
-            .setPositiveButton("Confirm and enable") { _,_ ->
-                store.edit().putString(target,encodeScenes(candidate.rows)).putString(target+"source","MovieHavenDB • ${candidate.imdb} • TMDB $checkedId").apply()
+            .setMessage("$caution\nLibrary: ${movie.name}\nSource: ${candidate.source} • ${candidate.title} • ${candidate.imdb}\nTMDB #$checkedId · ${ref/1000.0}s · ${candidate.rows.size} skips\n$preview\n\nUnverified community times. A runtime difference over 2 seconds disables automatic skips. Your manual scenes take priority. Default padding is 350 ms unless you set a custom value.")
+            .setPositiveButton("Timing checked • Enable") { _,_ ->
+                store.edit().putString(target,encodeScenes(candidate.rows)).putString(target+"source","${candidate.source} • ${candidate.imdb} • TMDB $checkedId").apply()
                 plan=null
                 renderButtons()
                 Toast.makeText(context,"Auto Skip saved. Press Play to use it.",Toast.LENGTH_LONG).show()
@@ -93,6 +112,7 @@ fun showFamilyReport(context: Context, report: String? = null, demo: Boolean = f
     }
     renderButtons()
     box.addView(output)
+    box.addView(extra)
     output.text="On request, public movie IDs go to Wikidata and GitHub, plus MediaBleach if configured. No IPTV credentials or stream URLs."
     val keyStatus=label("")
     fun status() { keyStatus.text=if(prefs.contains("key")) "Personal key saved" else "Optional key for detailed warnings" }
@@ -111,10 +131,12 @@ fun showFamilyReport(context: Context, report: String? = null, demo: Boolean = f
     }
     link("Request key • mediableach.com","https://mediableach.com/api-keys")
     link("Warnings by MediaBleach","https://mediableach.com/")
+    link("VideoSkip via CleanStream • MIT","https://github.com/ameen-roayan/stremio-cleanstream")
     link("MovieHavenDB • arman-kh • reformatted","https://github.com/arman-kh/MovieHavenDB")
     link("Scene data license • CC BY 4.0","https://creativecommons.org/licenses/by/4.0/")
     AlertDialog.Builder(context).setTitle("Family Report").setView(ScrollView(context).apply { addView(box) })
         .setNegativeButton("Close",null).setOnDismissListener { job?.cancel() }.show()
 }
+
 
 
