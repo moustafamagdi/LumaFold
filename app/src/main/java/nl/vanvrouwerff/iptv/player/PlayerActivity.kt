@@ -218,8 +218,9 @@ class PlayerActivity : ComponentActivity() {
                         tracksSnapshot = tracksSnapshot,
                         controllerVisible = controlsVisible,
                         controls = controlsUi(),
-                        onPlayPause = ::togglePlayPause,
-                        onSeekBy = ::seekBy,
+                        onToggleControls = { if(controlsVisible)hideControls() else showControls() },
+                        onPlayPause = { togglePlayPause();bumpControlsTimer() },
+                        onSeekBy = { seekBy(it);bumpControlsTimer() },
                         onOpenTracks = {
                             hideControls()
                             tracksOverlayVisible = true
@@ -1291,6 +1292,7 @@ class PlayerActivity : ComponentActivity() {
         channelListVisible = false
         controlsFocusToken++
         controlsVisible = true
+        family.reveal()
         bumpControlsTimer()
     }
 
@@ -1312,7 +1314,7 @@ class PlayerActivity : ComponentActivity() {
 
     private fun togglePlayPause() {
         val p = player ?: return
-        if (p.isPlaying) p.pause() else p.play()
+        if (p.playWhenReady) p.pause() else p.play()
     }
 
     private fun seekBy(deltaMs: Long) {

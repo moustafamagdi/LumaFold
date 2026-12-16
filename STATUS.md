@@ -1,5 +1,13 @@
 # LumaFold • Android prototype • 16 December 2026
 
+## Subscriptions and touch playback • Alpha 11
+
+Launch opens the last configured library and uses the existing profile. The PIN-protected profile picker still applies. Tap LumaFold ▾ or back out of the library to [Subscriptions](Manage11.png). Add or edit Xtream/M3U accounts. Select a saved entry and save in Settings to switch. Inactive account copies use Android Keystore encryption. Existing local catalogue, history and profiles are shared across sources. Wait for refresh when switching. This is not provider isolation. Tools are under More tools.
+
+Tap video to reveal [controls](Controls11.png). Tap the timebar or use ±10 seconds on seekable video. The Family badge hides after four seconds and returns on pause, interaction or new warnings. Filtering continues when hidden.
+
+106 tests passed, one skipped. Emulator with synthetic media verified [cold launch](Launch11.png), manager return, empty add form, [hidden badge](Hidden11.png), [pause](Pause11.png), resume, ±10 seconds and timebar seeking. Fixed a blank return screen and rechecked navigation. No physical device, protected profile or multi-provider switch test.
+
 ## Automatic family filtering • Alpha 10
 
 Press Play. Family → Disable filters everywhere persists across restarts. Family Report can turn off community skips for one movie or restore them. Automatic filtering may skip unrelated material and can miss scenes. No title is certified safe.
@@ -69,7 +77,7 @@ Tap Family or press remote Menu. Mark start, resume, then mark end and edit. Cho
 
 ## Build and evidence
 
-JDK 17, SDK platform and Build Tools 36, Gradle 8.11.1, AGP 8.9.1. Set ANDROID_HOME and JAVA_HOME. On Windows run `gradlew.bat :app:assembleDebug :app:testDebugUnitTest`. Output app/build/outputs/apk/debug/app-debug.apk. Network needed for uncached build dependencies. Local Gradle 8.11.1 used here. APK v2 verified. SHA256 035BC427A473B03F290C46231633B6E9282DFADFA38731D23F802E3F812A7E01.
+JDK 17, SDK platform and Build Tools 36, Gradle 8.11.1, AGP 8.9.1. Set ANDROID_HOME and JAVA_HOME. On Windows run `gradlew.bat :app:assembleDebug :app:testDebugUnitTest`. Output app/build/outputs/apk/debug/app-debug.apk. Network needed for uncached build dependencies. Local Gradle 8.11.1 used here. APK v2 verified. SHA256 1EF4EFAD70213E80230CFA112F78CD51EE158505B165F17EDB713EE00EC1B08A.
 
 100 JVM tests passed and one optional network test was skipped, including seven new SceneTest methods for timing, fallback, effects, merging, missing ends and 10,000 M3U items. See tests.csv and build-result.txt. Android 36 x86_64 handheld emulator cold launch, lab playback, Menu key, interval save at 20629–25629 ms, force-stop and D-pad Down/Center relaunch with four rows observed. PNGs document these steps. Skip.png shows 10.333 s and one action, Mask.png black, Restored.png 20.400 s. No audio output on emulator. Exact frame leakage and volume restoration need physical measurement.
 
@@ -87,6 +95,7 @@ Export and import from Family via system picker. UTF-8 JSON array for the curren
 4. Add versioned provider records, overrides, offline subtitle dictionaries, permitted API adapters with timeout, deduplication, 429 backoff and expiration. Repeat benchmark with authorized data. No paid services or infrastructure provisioned.
 
 Upstream README and docs describe the original project. This file takes precedence for this fork.
+
 
 
 

@@ -91,6 +91,7 @@ fun PlayerScreen(
     currentItemId: String? = null,
     channelList: ChannelListUi? = null,
     controls: ControlsUi? = null,
+    onToggleControls: () -> Unit = {},
     onPlayPause: () -> Unit = {},
     onSeekBy: (Long) -> Unit = {},
     onOpenTracks: () -> Unit = {},
@@ -201,6 +202,10 @@ fun PlayerScreen(
             modifier = Modifier.fillMaxSize(),
         )
 
+        if(!tracksOverlayVisible && channelList==null && errorState==null && nextEpisode==null){
+            Box(Modifier.fillMaxSize().touchAction(onToggleControls))
+        }
+
         // Top-left: channel info banner.
         AnimatedVisibility(
             visible = banner != null && channelList == null,
@@ -215,7 +220,7 @@ fun PlayerScreen(
         // other TopEnd overlay is active, to avoid double-stacking. The Formuler home has
         // no clock; at live-TV "is my show ending soon?" it's genuinely useful.
         val clockVisible =
-            (controllerVisible || banner != null) &&
+            (!controllerVisible && banner != null) &&
                 numericInput.isEmpty() &&
                 !statsOverlayVisible &&
                 !tracksOverlayVisible
@@ -1113,3 +1118,4 @@ data class ChannelListUi(
     val nowByChannelId: Map<String, NowInfo>,
     val channelNumberOf: (String) -> Int?,
 )
+

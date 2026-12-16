@@ -15,6 +15,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Replay10
+import androidx.compose.material.icons.filled.Forward10
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay
@@ -182,13 +189,15 @@ fun PlayerControlsOverlay(
                 )
                 Spacer(Modifier.height(12.dp))
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(modifier=Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                if(!ui.isLive)ControlButton(Icons.Filled.Replay10,"10s",{onSeekBy(-10000)})
                 ControlButton(
                     icon = if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                     label = stringResource(if (playing) R.string.player_pause else R.string.player_play),
                     onClick = onPlayPause,
                     modifier = Modifier.focusRequester(playFocus),
                 )
+                if(!ui.isLive)ControlButton(Icons.Filled.Forward10,"10s",{onSeekBy(10000)})
                 ControlButton(
                     icon = Icons.Filled.Subtitles,
                     label = stringResource(R.string.player_tracks),
@@ -243,6 +252,8 @@ private fun Timebar(
     onPlayPause: () -> Unit,
     onSeekBy: (Long) -> Unit,
 ) {
+    val position by rememberUpdatedState(positionMs)
+    val seek by rememberUpdatedState(onSeekBy)
     var focused by remember { mutableStateOf(false) }
     Surface(
         onClick = onPlayPause,
@@ -252,7 +263,11 @@ private fun Timebar(
             focusedContainerColor = Color.Transparent,
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        modifier = modifier.touchAction(onPlayPause)
+        modifier = modifier.pointerInput(durationMs) {
+            detectTapGestures { point ->
+                if(size.width>0)seek((durationMs*(point.x/size.width).coerceIn(0f,1f)).toLong()-position)
+            }
+        }
             .fillMaxWidth()
             .onFocusChanged { focused = it.isFocused }
             .onPreviewKeyEvent { event ->
@@ -270,7 +285,7 @@ private fun Timebar(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 8.dp)
+                .padding(vertical = 14.dp)
                 .height(if (focused) 8.dp else 4.dp)
                 .clip(RoundedCornerShape(999.dp))
                 .background(Color.White.copy(alpha = 0.25f)),

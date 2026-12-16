@@ -1223,8 +1223,10 @@ private fun TopBar(
             .onFocusChanged { onFocusChanged(it.hasFocus) },
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        val libraryActivity=LocalContext.current as? android.app.Activity
         Text(
-            text = stringResource(R.string.app_name),
+            modifier=Modifier.touchAction({ libraryActivity?.finish() }),
+            text = stringResource(R.string.app_name)+" ▾",
             style = MaterialTheme.typography.headlineSmall.copy(
                 fontWeight = FontWeight.Black,
                 color = IptvPalette.Accent,

@@ -226,7 +226,7 @@ private fun AppRoot(
         value = runCatching {
             val count = app.database.profileDao().allProfiles().size
             val lastSession = app.settings.lastProfileSessionAt.first()
-            count > 1 && (System.currentTimeMillis() - lastSession) > PROFILE_SESSION_WINDOW_MS
+            app.settings.parentalPin.first().isNotEmpty() && count > 1 && (System.currentTimeMillis() - lastSession) > PROFILE_SESSION_WINDOW_MS
         }.getOrDefault(false)
     }
 

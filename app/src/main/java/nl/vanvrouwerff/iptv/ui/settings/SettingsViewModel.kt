@@ -54,7 +54,10 @@ val LanguageChoices: List<String> = listOf("", "nl", "en", "de", "fr", "es", "it
 /** Aspect-ratio choices, matching the player's AspectMode names. */
 val AspectChoices: List<String> = listOf("FIT", "FILL", "ZOOM")
 
-class SettingsViewModel : ViewModel() {
+class SettingsViewModel(handle:androidx.lifecycle.SavedStateHandle) : ViewModel() {
+    private val selected=handle.get<String>("subscription") ?: "edit"
+    private val subscriptions=nl.vanvrouwerff.iptv.Subscriptions(IptvApp.get())
+    private var editing:SourceConfig?=null
 
     private val app = IptvApp.get()
     private val _state = MutableStateFlow(SettingsUiState())
@@ -67,7 +70,13 @@ class SettingsViewModel : ViewModel() {
         viewModelScope.launch {
             val current = app.settings.sourceConfig.first()
             initialSource = current
-            when (current) {
+            val form=when(selected){
+                "new"->null
+                "edit"->current
+                else->subscriptions.read(selected)
+            }
+            editing=form
+            when (val current=form) {
                 is SourceConfig.M3u -> _state.update { it.copy(type = SourceType.M3u, m3uUrl = current.url) }
                 is SourceConfig.Xtream -> _state.update {
                     it.copy(
@@ -210,6 +219,8 @@ class SettingsViewModel : ViewModel() {
                 is SourceConfig.Xtream ->
                     app.settings.saveXtream(newSource.host, newSource.username, newSource.password)
             }
+            runCatching { subscriptions.save(newSource,editing) }
+            editing=newSource
             val filterChanged = s.categoryFilter.trim() != initialCategoryFilter.trim()
             if (filterChanged) app.settings.setCategoryFilter(s.categoryFilter)
             // A new source (or filter) makes the cached catalogue wrong; refresh right away
