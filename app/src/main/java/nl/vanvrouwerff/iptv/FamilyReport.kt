@@ -1,6 +1,7 @@
 package nl.vanvrouwerff.iptv
 
 import android.app.AlertDialog
+import nl.vanvrouwerff.iptv.player.*
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -12,7 +13,7 @@ import kotlinx.serialization.json.*
 import nl.vanvrouwerff.iptv.data.FamilyApi
 import nl.vanvrouwerff.iptv.data.settings.Secret
 
-fun showFamilyReport(context: Context, report: String? = null, demo: Boolean = false) {
+fun showFamilyReport(context: Context, report: String? = null, demo: Boolean = false, movie: nl.vanvrouwerff.iptv.data.Channel? = null) {
     val activity = context as? ComponentActivity ?: return
     val prefs = context.getSharedPreferences("warning_api",Context.MODE_PRIVATE)
     val info = runCatching { Json.parseToJsonElement(report.orEmpty()).jsonObject["info"]?.jsonObject }.getOrNull()
@@ -32,6 +33,16 @@ fun showFamilyReport(context: Context, report: String? = null, demo: Boolean = f
         inputType=2; hint="TMDB movie ID"; setText(original); box.addView(this)
     }
     val output=TextView(context).apply { textSize=17f; setPadding(0,12,0,16); setTextIsSelectable(true) }
+    val store=context.getSharedPreferences("family",0)
+    val storageKey=movie?.streamUrl?.let { communityKey(it,movie.name) }
+    var plan: SkipPlan? = null
+    var checkedId=""
+    lateinit var enable: Button
+    lateinit var remove: Button
+    fun renderButtons() {
+        enable.visibility=if (storageKey!=null && plan!=null) 0 else 8
+        remove.visibility=if (storageKey!=null && store.contains(storageKey)) 0 else 8
+    }
     var job: Job? = null
     lateinit var check:Button
     check=button("Check content warnings") {
@@ -40,18 +51,47 @@ fun showFamilyReport(context: Context, report: String? = null, demo: Boolean = f
             id.error="Enter a numeric TMDB movie ID"; return@button
         }
         val supplied=if (number==original) field("imdb_id") else null
+        plan=null
+        renderButtons()
         check.isEnabled=false
+        id.isEnabled=false
         output.text="Looking up movie #$number…"
         job=activity.lifecycleScope.launch {
             try {
                 val result=withContext(Dispatchers.IO) {
                     val key=prefs.getString("key",null)?.let { runCatching { Secret.open(it) }.getOrNull() }
-                    FamilyApi.lookup(number,key,supplied)
+                    var found: SkipPlan? = null
+                    val message=FamilyApi.lookup(number,key,supplied) { found=it }
+                    message to found
                 }
-                output.text="Results for TMDB #$number\n$result"
-            } finally { check.isEnabled=true }
+                checkedId=number
+                plan=result.second
+                output.text="Results for TMDB #$number\n${result.first}" +
+                    (if (plan==null) "\nNo usable skip intervals found." else if (demo) "\nOpen Family Report on the movie to enable skipping." else "")
+                renderButtons()
+            } finally { check.isEnabled=true; id.isEnabled=true }
         }
     }
+    enable=button("Enable Auto Skip for this movie") {
+        val candidate=plan ?: return@button
+        val target=storageKey ?: return@button
+        if (id.text.toString().trim()!=checkedId) { id.error="Check this ID first"; return@button }
+        val ref=candidate.rows.first().duration
+        val preview=candidate.rows.take(5).joinToString("\n") { "${it.start/1000.0}–${it.end/1000.0}s  ${it.category}" }
+        AlertDialog.Builder(context).setTitle("Confirm movie and edition")
+            .setMessage("Library: ${movie?.name}\nSource: ${candidate.title} • ${candidate.imdb}\nTMDB #$checkedId · ${ref/1000.0}s · ${candidate.rows.size} skips\n$preview\n\nUnverified community times. Confirm the same cut. A runtime difference over 2 seconds disables automatic skips. Your manual scenes take priority. Default padding is 350 ms unless you set a custom value.")
+            .setPositiveButton("Confirm and enable") { _,_ ->
+                store.edit().putString(target,encodeScenes(candidate.rows)).putString(target+"source","MovieHavenDB • ${candidate.imdb} • TMDB $checkedId").apply()
+                plan=null
+                renderButtons()
+                Toast.makeText(context,"Auto Skip saved. Press Play to use it.",Toast.LENGTH_LONG).show()
+            }.setNegativeButton("Cancel",null).show()
+    }
+    remove=button("Auto Skip enabled • Turn off") {
+        storageKey?.let { store.edit().remove(it).remove(it+"source").apply() }
+        renderButtons()
+    }
+    renderButtons()
     box.addView(output)
     output.text="On request, public movie IDs go to Wikidata and GitHub, plus MediaBleach if configured. No IPTV credentials or stream URLs."
     val keyStatus=label("")
@@ -76,3 +116,5 @@ fun showFamilyReport(context: Context, report: String? = null, demo: Boolean = f
     AlertDialog.Builder(context).setTitle("Family Report").setView(ScrollView(context).apply { addView(box) })
         .setNegativeButton("Close",null).setOnDismissListener { job?.cancel() }.show()
 }
+
+

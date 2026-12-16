@@ -18,8 +18,9 @@ fun evaluate(rows:List<Scene>,pos:Long,duration:Long,offset:Long,pad:Long,seekab
  if(target>0){
  for(s in rows.sortedBy{it.start}){
  val b=s.end+offset+pad
- if(s.action==0 && s.start>=0 && s.end>s.start && s.start+offset-pad<=target && b>target && b-pos<=180000 && b<=duration+pad && s.duration>0 && kotlin.math.abs(duration-s.duration)<=2000)target=b
+ if(s.action==0 && s.end-s.start+2*pad<=180000 && s.start>=0 && s.end>s.start && s.start+offset-pad<=target && b>target && b-pos<=180000 && b<=duration+pad && s.duration>0 && kotlin.math.abs(duration-s.duration)<=2000)target=b
  }
  }
  return result.copy(seek=minOf(target,duration.coerceAtLeast(0)))
 }
+

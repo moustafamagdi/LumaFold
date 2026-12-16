@@ -25,8 +25,8 @@ android {
         applicationId = "org.lumafold.family"
         minSdk = 29
         targetSdk = 34
-        versionCode = 7
-        versionName = "0.1.0-alpha.7"
+        versionCode = 8
+        versionName = "0.1.0-alpha.8"
 
         buildConfigField("String", "TMDB_BEARER_TOKEN", "\"$tmdbBearerToken\"")
     }

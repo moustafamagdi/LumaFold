@@ -37,7 +37,7 @@ object FamilyApi {
         is IOException -> "Network unavailable or timed out"
         else -> "Unexpected response"
     }
-    fun lookup(id: String, key: String?, suppliedImdb: String? = null): String {
+    fun lookup(id: String, key: String?, suppliedImdb: String? = null, onPlan: (nl.vanvrouwerff.iptv.player.SkipPlan) -> Unit = {}): String {
         require(id.matches(Regex("[1-9][0-9]{0,9}")))
         val lines = mutableListOf("TMDB movie #$id")
         var imdb = suppliedImdb?.takeIf(imdbPattern::matches)
@@ -68,9 +68,10 @@ object FamilyApi {
             try {
                 val data = get("https://api.github.com/repos/arman-kh/MovieHavenDB/contents/movies/$imdb.json",github=true)
                 lines += scenes(data,imdb)
+                nl.vanvrouwerff.iptv.player.skipPlan(data,imdb)?.let(onPlan)
             } catch (e: Exception) { lines += "MovieHavenDB • "+failure(e) }
         } else lines += "MovieHavenDB • No IMDb ID to check"
-        lines += "Partial information only. Missing data does not mean safe. No automatic skips."
+        lines += "Partial information only. Missing data does not mean safe. Only confirmed intervals can be skipped."
         return lines.joinToString("\n\n")
     }
     internal fun bleach(data: JsonObject, id: String): String {
@@ -95,3 +96,4 @@ object FamilyApi {
             warnings.joinToString("\n").ifBlank { "No intervals reported" }
     }
 }
+

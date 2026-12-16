@@ -20,7 +20,7 @@ class Family(val a:Activity):Player.Listener{
  val d=p?.duration?:return
  if(d<=0)return
  val paint=android.graphics.Paint()
- for(s in rows){
+ for(s in timeline){
  paint.color=if(s.action==0)0xffffab53.toInt() else 0xff54eac3.toInt()
  val x=(s.start+offset)*width.toFloat()/d
  c.drawRect(x,0f,maxOf(x+4,(s.end+offset)*width.toFloat()/d),height.toFloat(),paint)
@@ -35,25 +35,32 @@ class Family(val a:Activity):Player.Listener{
  var p:ExoPlayer?=null
  var key=""
  var rows=listOf<Scene>()
+ var community=listOf<Scene>()
+ var timeline=listOf<Scene>()
+ fun rebuild(){timeline=withCommunity(rows,community);bar.invalidate()}
  var volume:Float?=null
  var enabled=true
  var mark=-1L
  var offset=0L
  var pad=0L
  var last=-1L
+ var seeking=false
+ var revealAt=0L
  var count=0
  var active=false
  val loop=object:Runnable{override fun run(){tick();if(p!=null)button.postDelayed(this,90)}}
  fun stop(){
- button.removeCallbacks(loop);p?.removeListener(this);restore();p=null
+ seeking=false;revealAt=0;button.removeCallbacks(loop);p?.removeListener(this);restore();p=null
  }
- fun bind(player:ExoPlayer,url:String){
- stop();p=player;key=java.util.UUID.nameUUIDFromBytes(url.toByteArray()).toString()
+ fun bind(player:ExoPlayer,url:String,title:String,movie:Boolean){
+ stop();p=player;key=movieKey(url)
+ community=if(movie)runCatching{decode(prefs.getString(communityKey(url,title),"[]")!!)}.getOrDefault(emptyList()) else emptyList()
  mark=-1;last=-1;count=0;active=false
  offset=prefs.getLong(key+"o",0);pad=prefs.getLong("pad",0)
  rows=decode(prefs.getString(key,if(url=="asset:///lab.mp4") """[[5000,10000,0,"Demo",3,40000],[14000,19000,3,"Demo",3,40000],[24000,28000,1,"Demo",3,40000]]""" else "[]")!!)
  if(url=="asset:///lab.mp4" && !prefs.contains(key))save(rows)
- player.addListener(this);bar.invalidate();button.post(loop)
+ if(community.isNotEmpty() && !prefs.contains("pad"))pad=350
+ rebuild();player.addListener(this);button.post(loop)
  }
  fun decode(raw:String):List<Scene>{
  val arr=JSONArray(raw);require(arr.length()<=2000)
@@ -65,27 +72,44 @@ class Family(val a:Activity):Player.Listener{
  fun save(list:List<Scene>){
  rows=list.sortedBy{it.start}
  prefs.edit().putString(key,JSONArray(rows.map{listOf(it.start,it.end,it.action,it.category,it.severity,it.duration)}).toString()).apply()
- bar.invalidate();last=-1;tick()
+ rebuild();last=-1;tick()
  }
  fun restore(){volume?.let{p?.volume=it};volume=null;cover.visibility=8}
  override fun onEvents(player:Player,events:Player.Events){tick();bar.invalidate()}
  override fun onPositionDiscontinuity(oldPosition:Player.PositionInfo,newPosition:Player.PositionInfo,reason:Int){
- if(reason==Player.DISCONTINUITY_REASON_SEEK && newPosition.positionMs<last-1000 && oldPosition.positionMs>=last)last=-1
+ if(reason==Player.DISCONTINUITY_REASON_SEEK && newPosition.positionMs<last && oldPosition.positionMs>=last)last=-1
  tick()
  }
  fun tick(){
  val q=p?:return
  val pos=q.currentPosition
- val e=if(enabled)evaluate(rows,pos,q.duration,offset,pad,q.isCurrentMediaItemSeekable && !q.isCurrentMediaItemLive) else Effect()
+ val now=android.os.SystemClock.elapsedRealtime()
+ if(!enabled || q.playbackState==Player.STATE_ENDED || q.playbackState==Player.STATE_IDLE)seeking=false
+ if(seeking){
+    if(q.playbackState!=Player.STATE_READY)revealAt=0
+    else if(revealAt==0L)revealAt=now+250
+    else if(now>=revealAt)seeking=false
+ }
+ val e=if(enabled)evaluate(if(q.isCurrentMediaItemLive)rows else timeline,pos,q.duration,offset,pad,q.isCurrentMediaItemSeekable && !q.isCurrentMediaItemLive) else Effect()
+ val jump=e.seek>pos && last!=e.seek
+ if(jump){seeking=true;revealAt=0}
  val hit=e.mute||e.cover||e.seek>pos
  if(hit&&!active)count++
  active=hit
- cover.visibility=if(e.cover||e.seek>pos)0 else 8
- if(e.mute||e.seek>pos){if(volume==null)volume=q.volume;q.volume=0f}
+ cover.visibility=if(seeking||e.cover||e.seek>pos)0 else 8
+ if(seeking||e.mute||e.seek>pos){if(volume==null)volume=q.volume;q.volume=0f}
  else{volume?.let{q.volume=it};volume=null}
- val label=(if(enabled)t("Family","العائلة") else t("Off","متوقف"))+"  •  "+(if(rows.isEmpty())t("No data","لا بيانات") else t("Partial","جزئي")+" $count/${rows.size}")+"  "+e.warning
+ val label=(if(enabled)t("Family","العائلة") else t("Off","متوقف"))+"  •  "+(if(timeline.isEmpty())t("No data","لا بيانات") else t("Partial","جزئي")+" $count/${timeline.size}")+"  "+e.warning+
+    when {
+        community.isEmpty() || !enabled -> ""
+        q.isCurrentMediaItemLive -> " • Live: auto off"
+        q.duration<=0 -> " • Checking runtime"
+        kotlin.math.abs(q.duration-community.first().duration)>2000 -> " • Version mismatch"
+        !q.isCurrentMediaItemSeekable -> " • Hide + mute"
+        else -> " • Auto Skip"
+    }
  if(button.text.toString()!=label)button.text=label
- if(e.seek>pos && last!=e.seek){last=e.seek;q.seekTo(last)}
+ if(jump){last=e.seek;q.seekTo(last)}
  }
  fun menu(){
  val q=p?:return
@@ -138,3 +162,5 @@ class Family(val a:Activity):Player.Listener{
  dlg.show()
  }
 }
+
+

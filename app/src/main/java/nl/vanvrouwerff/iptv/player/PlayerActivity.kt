@@ -672,7 +672,7 @@ class PlayerActivity : ComponentActivity() {
             p.setMediaItem(MediaItem.fromUri(url))
         }
         p.prepare()
-        family.bind(p,url)
+        family.bind(p,url,channel.name,channel.type == ContentType.MOVIE)
         val app = IptvApp.get()
         val profileId = app.activeProfileId.value
         if (Catchup.isCatchupId(channel.id)) return
@@ -1548,5 +1548,6 @@ data class TrackGroupSummary(
     val formats: List<Format>,
     val selectedIndex: Int?,
 )
+
 
 

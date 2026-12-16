@@ -1,11 +1,19 @@
 # LumaFold • Android prototype • 15 December 2026
 
-## Family Report • Alpha 7
+## Auto Skip • Alpha 8
 
-Open Family Report on the home screen or next to Play in movie details. Check or enter a numeric TMDB movie ID, tap Check content warnings and scroll down. This sends public IDs on demand only. No IPTV credentials, stream URLs or account data are sent to warning providers. Queries can reveal the title and IP address to each service. Movie reports only. No guarantee of complete coverage. The report does not control the player.
+Movies → More info → Family Report → Check content warnings. When complete MovieHavenDB intervals exist, tap Enable Auto Skip for this movie. Verify the title and cut, confirm and start playback. Turn off in the same report. No matching intervals? Use Family during playback to add a manual Skip. Age ratings and MediaBleach category summaries cannot supply boundaries.
+
+The local plan is tied to stream URL and title. Local intervals override overlapping community rows. Player runtime must match within two seconds. The default community padding is 350 ms each side unless customized. Intervals longer than 180 seconds including padding fall back to warnings. Confirming a plan cannot guarantee accurate timing. No external skips for live TV. Manual JSON exports exclude community records.
+
+Verified on Android 36 with a synthetic 6000-second test pattern and fixture movie identifiers. A live MovieHavenDB response provided the 10.5–12.8 s sample via provider IMDb ID after Wikidata failed. This verifies playback mechanics only. The actual film was not tested. [Confirmation](Confirm8.png) · [Before](During8.png) · [Covered seek](Seek8.png) · [Playback restored](Resumed8.png).
+
+## Family Report
+
+Open Family Report on the home screen or next to Play in movie details. Check or enter a numeric TMDB movie ID, tap Check content warnings and scroll down. This sends public IDs on demand only. No IPTV credentials, stream URLs or account data are sent to warning providers. Queries can reveal the title and IP address to each service. Movie reports only. No guarantee of complete coverage. The home screen lookup is read-only. Movie details can enable confirmed skips.
 
 - [Wikidata](https://query.wikidata.org/) maps P4947 to IMDb P345 and US classification P1657. CC0. Missing or ambiguous records may prevent lookup.
-- [MovieHavenDB](https://github.com/arman-kh/MovieHavenDB) via GitHub Contents API. Community times by arman-kh, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), reformatted as seconds. One file at review time. Unverified, warning only.
+- [MovieHavenDB](https://github.com/arman-kh/MovieHavenDB) via GitHub Contents API. Community times by arman-kh, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), reformatted as seconds. One file at review time. Unverified. Confirm the version before enabling automatic skips.
 - [MediaBleach](https://mediableach.com/api-keys) optional personal noncommercial key for content categories, occurrence counts and severity. Request via email and project name there, scroll down in Family Report, choose MediaBleach API key, save, then check again. Stored with Android Keystore. Remove via the same dialog. No bundled key or redistribution. Metadata via TMDB and IMDb. This product uses the TMDB API but is not endorsed or certified by TMDB.
 
 [Try API](Try7.png) • [Finding Nemo](Scene7.png) • [Titanic](Titanic7.png). Live checks on Android 36 and JVM for IDs 12 and 597. Titanic had no scene record. MediaBleach returned 401 without a key, trigger parsing tested with synthetic JSON only. To repeat JVM live tests set LUMAFOLD_API_TEST=1 and run :app:testDebugUnitTest --rerun-tasks.
@@ -44,9 +52,9 @@ Tap Family or press remote Menu. Mark start, resume, then mark end and edit. Cho
 
 ## Build and evidence
 
-JDK 17, SDK platform and Build Tools 36, Gradle 8.11.1, AGP 8.9.1. Set ANDROID_HOME and JAVA_HOME. On Windows run `gradlew.bat :app:assembleDebug :app:testDebugUnitTest`. Output app/build/outputs/apk/debug/app-debug.apk. Network needed for uncached build dependencies. Local Gradle 8.11.1 used here. APK v2 verified. SHA256 BC47E8953BDFB5E8A1A14B6816DBEA11AE17912DE7A62EF06DBAF8D637555D45.
+JDK 17, SDK platform and Build Tools 36, Gradle 8.11.1, AGP 8.9.1. Set ANDROID_HOME and JAVA_HOME. On Windows run `gradlew.bat :app:assembleDebug :app:testDebugUnitTest`. Output app/build/outputs/apk/debug/app-debug.apk. Network needed for uncached build dependencies. Local Gradle 8.11.1 used here. APK v2 verified. SHA256 622F157DA3B411808844FE2F0F4C454DC281E5D8CEC034F3DD394781E5E4D96C.
 
-97 JVM tests passed, including seven new SceneTest methods for timing, fallback, effects, merging, missing ends and 10,000 M3U items. See tests.csv and build-result.txt. Android 36 x86_64 handheld emulator cold launch, lab playback, Menu key, interval save at 20629–25629 ms, force-stop and D-pad Down/Center relaunch with four rows observed. PNGs document these steps. Skip.png shows 10.333 s and one action, Mask.png black, Restored.png 20.400 s. No audio output on emulator. Exact frame leakage and volume restoration need physical measurement.
+100 JVM tests passed and one optional network test was skipped, including seven new SceneTest methods for timing, fallback, effects, merging, missing ends and 10,000 M3U items. See tests.csv and build-result.txt. Android 36 x86_64 handheld emulator cold launch, lab playback, Menu key, interval save at 20629–25629 ms, force-stop and D-pad Down/Center relaunch with four rows observed. PNGs document these steps. Skip.png shows 10.333 s and one action, Mask.png black, Restored.png 20.400 s. No audio output on emulator. Exact frame leakage and volume restoration need physical measurement.
 
 ## Design and JSON v1
 
@@ -62,6 +70,7 @@ Export and import from Family via system picker. UTF-8 JSON array for the curren
 4. Add versioned provider records, overrides, offline subtitle dictionaries, permitted API adapters with timeout, deduplication, 429 backoff and expiration. Repeat benchmark with authorized data. No paid services or infrastructure provisioned.
 
 Upstream README and docs describe the original project. This file takes precedence for this fork.
+
 
 
 
