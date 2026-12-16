@@ -1,5 +1,13 @@
 # LumaFold • Android prototype • 16 December 2026
 
+## Earlier visual blocking • Alpha 23
+
+When Look-ahead is enabled, seekable supported VOD can request a frame up to eight seconds ahead within buffered media. A positive sample schedules black video and mute from three seconds before its timestamp through 1.5 seconds after it. Near or late results apply immediately if still relevant. Temporary extraction failures now retry with increasing delay and leave queued blocks intact. Current scanning covers gaps. Manual seeks clear pending predictions. Previously saved preferences remain unchanged.
+
+Android emulator, TV mode, 45-second test MP4 served via a local range endpoint. Color bars surrounded a repeated kissing still at 22–27 seconds. The fixture duration differed from provider metadata, excluding community skips. [Advance detection](Ready23.png) recovered after a failed read. [Diagnostics](Early23.png) recorded overlay visible and player volume zero at 19.96 s, 2.04 s before the test segment. The sampled lead was 6.2 s. [Black overlay](Mask23.png) and [restored video](Return23.png) were seen. Audio was checked via the player volume property. No recording or physical TV test. This one result cannot guarantee coverage for other scenes. Fast cuts, startup, seeks, low buffer, server restrictions and missed classifications may still allow exposure. Extra range reads consume data.
+
+133 unit tests passed, one skipped. All four release APKs verified with matching signer, native libraries and model assets. Live TV is unchanged.
+
 ## Automatic video output • Alpha 22
 
 For movies and episodes, Auto uses TV mode on devices reporting Android television UI, Leanback or the television feature. Other devices use Standard. Live channels keep their original video output. To override a misidentified box, choose Family → AI diagnostics → [Video output](Choice22.png) and select [TV mode](ChoiceFocus22.png) or Standard. Return to Auto to remove the override. Choices are stored locally for this device across playback sessions. Earlier releases only kept the choice in memory.
@@ -8,7 +16,7 @@ Verified on the Android phone emulator with synthetic VOD. [Auto selected Standa
 
 ## Smaller installers • Alpha 21
 
-[Download dual ARM for Android TV and phones](https://github.com/moustafamagdi/LumaFold/releases/download/v0.1.0-alpha.22/LumaFold-ARM.apk) or [download universal](https://github.com/moustafamagdi/LumaFold/releases/download/v0.1.0-alpha.22/LumaFold.apk). Install one APK. Dual ARM is 98.96 MB, down 53.9% from Alpha 20. Same models and test signing certificate. [Build commands, checks, measurements and limitations](Size21.md).
+[Download dual ARM for Android TV and phones](https://github.com/moustafamagdi/LumaFold/releases/download/v0.1.0-alpha.23/LumaFold-ARM.apk) or [download universal](https://github.com/moustafamagdi/LumaFold/releases/download/v0.1.0-alpha.23/LumaFold.apk). Install one APK. Dual ARM is 98.96 MB, down 53.9% from Alpha 20. Same models and test signing certificate. [Build commands, checks, measurements and limitations](Size21.md).
 
 ## TV scan recovery • Alpha 20
 
@@ -145,7 +153,7 @@ Tap Family or press remote Menu. Mark start, resume, then mark end and edit. Cho
 
 ## Build and evidence
 
-JDK 17, SDK platform and Build Tools 36, Gradle 8.11.1, AGP 8.9.1. Set ANDROID_HOME and JAVA_HOME. On Windows run `gradlew.bat :app:assembleDebug :app:testDebugUnitTest`. Output app/build/outputs/apk/debug/app-debug.apk. Network needed for uncached build dependencies. Local Gradle 8.11.1 used here. APK v2 verified. Universal release APK SHA256 B34A612E9C5C105B831ED2AD78BE576A3A5B59807843ACB88DEA122B03EC5764.
+JDK 17, SDK platform and Build Tools 36, Gradle 8.11.1, AGP 8.9.1. Set ANDROID_HOME and JAVA_HOME. On Windows run `gradlew.bat :app:assembleDebug :app:testDebugUnitTest`. Output app/build/outputs/apk/debug/app-debug.apk. Network needed for uncached build dependencies. Local Gradle 8.11.1 used here. APK v2 verified. Universal release APK SHA256 CF48CA642D292170CB6FF8AC8409F12125784A45412B84532ABEE2E4332627F9.
 
 100 JVM tests passed and one optional network test was skipped, including seven new SceneTest methods for timing, fallback, effects, merging, missing ends and 10,000 M3U items. See tests.csv and build-result.txt. Android 36 x86_64 handheld emulator cold launch, lab playback, Menu key, interval save at 20629–25629 ms, force-stop and D-pad Down/Center relaunch with four rows observed. PNGs document these steps. Skip.png shows 10.333 s and one action, Mask.png black, Restored.png 20.400 s. No audio output on emulator. Exact frame leakage and volume restoration need physical measurement.
 

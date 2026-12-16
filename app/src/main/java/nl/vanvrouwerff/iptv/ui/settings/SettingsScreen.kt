@@ -100,7 +100,7 @@ fun SettingsScreen(
                     active=!active;family.edit().putBoolean("enabled",active).apply()
                 }
                 androidx.compose.material3.Button(onClick={nl.vanvrouwerff.iptv.showCategories(ctx)}){Text("Filter categories",color=Color.White)}
-                SwitchRow("Look-ahead","Checks upcoming frames on supported video. Uses extra data.",ahead){
+                SwitchRow("Look-ahead","Checks up to 8 seconds ahead and starts hiding and muting up to 3 seconds early. Requires supported video and uses extra data.",ahead){
                     ahead=!ahead;family.edit().putBoolean("ahead",ahead).apply()
                 }
             }

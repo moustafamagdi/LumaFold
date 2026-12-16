@@ -1,17 +1,64 @@
 package nl.vanvrouwerff.iptv.player
 
+/** All frame and cover boundaries use the media clock, including while paused. */
 internal class LookAhead {
-    private val hits=mutableListOf<Long>()
-    var lead=0L
+    private val hits = mutableListOf<Long>()
+    private val samples = mutableListOf<Long>()
+    private var lastTarget = -1L
+    private var retryAt = 0L
+    private var failures = 0
+    var lead = 0L
         private set
-    fun record(target:Long,current:Long,score:Float){
-        lead=target-current
-        if(score>=0.90f && lead > -1500)hits.add(target)
-    }
-    fun blocked(at:Long):Boolean {
-        hits.removeAll { at>=it+1500 }
-        return hits.any { at>=it-1000 && at<it+1500 }
-    }
-    fun clear(){ hits.clear();lead=0 }
-}
 
+    fun target(position: Long, buffered: Long, duration: Long, now: Long): Long? {
+        if (now < retryAt) return null
+        if (duration <= position || buffered <= position) return null
+        val end = minOf(buffered, duration) - 100
+        if (end - position < 1500) return null
+        val desired = minOf(position + HORIZON, end)
+        // Follow buffer growth gradually instead of jumping over the intervening scene.
+        if (lastTarget > position && desired < lastTarget + 450) return null
+        return if (lastTarget > position + PRE_ROLL)
+            minOf(desired, lastTarget + 1100) else desired
+    }
+
+    fun failed(now: Long) {
+        // A temporary extractor failure must not erase queued blocks or stop scanning forever.
+        retryAt = now + (5000L shl failures)
+        failures = minOf(4, failures + 1)
+    }
+
+    fun record(target: Long, current: Long, score: Float) {
+        failures = 0
+        retryAt = 0
+        lead = target - current
+        lastTarget = target
+        if (lead > -500) samples.add(target)
+        if (score >= 0.90f && lead > -POST_ROLL) hits.add(target)
+    }
+
+    fun alreadyScanned(position: Long): Boolean {
+        samples.removeAll { position > it + 550 }
+        return samples.any { position in (it - 550)..(it + 550) }
+    }
+
+    fun blocked(at: Long): Boolean {
+        hits.removeAll { at >= it + POST_ROLL }
+        return hits.any { at >= it - PRE_ROLL && at < it + POST_ROLL }
+    }
+
+    fun clear() {
+        hits.clear()
+        samples.clear()
+        lastTarget = -1
+        lead = 0
+        failures = 0
+        retryAt = 0
+    }
+
+    companion object {
+        const val HORIZON = 8000L
+        const val PRE_ROLL = 3000L
+        const val POST_ROLL = 1500L
+    }
+}

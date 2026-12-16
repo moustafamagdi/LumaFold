@@ -81,11 +81,9 @@ class Family(val a:Activity):Player.Listener{
  private val ahead=LookAhead()
  private var reader:LocalScreen?=null
  private var source=""
- private var fallback=false
  private var lastAhead=0L
- private var late=0
  private fun stopAhead(){
-    reader?.close();reader=null;ahead.clear();lastAhead=0;late=0
+    reader?.close();reader=null;ahead.clear();lastAhead=0
  }
  private var visual:LocalScreen?=null
  private var video:()->View?={null}
@@ -112,33 +110,38 @@ class Family(val a:Activity):Player.Listener{
     nextSample=now+650
     val current=generation
     val pos=q.currentPosition
-    if(!fallback && prefs.getBoolean("ahead",true) && source.isNotBlank() &&
-        q.isCurrentMediaItemSeekable && q.duration>pos+3100 && q.bufferedPosition-pos>=3100){
+    val target = if (prefs.getBoolean("ahead",true) && source.isNotBlank() && q.isCurrentMediaItemSeekable)
+        ahead.target(pos, q.bufferedPosition, q.duration, now) else null
+    if (target != null) {
         val scanner=reader ?: LocalScreen(a.applicationContext).also { reader=it }
-        val target=pos+3000
-        scanner.ahead(source,target){ score ->
-            if(current==generation && enabled){
-                val at=q.currentPosition
-                late=if(target-at<1100)late+1 else 0
-                if(score==null) scans.unavailable()
-                if(score==null || late>=2){
-                    fallback=true;reader?.close();reader=null;lastAhead=0;status="Scanning"
-                }else{
-                    ahead.record(target,at,decision(score, true))
+        scanner.ahead(source,target) { score ->
+            if (current == generation && enabled && p === q) {
+                val at = q.currentPosition
+                if (score == null) {
+                    scans.unavailable()
+                    ahead.failed(android.os.SystemClock.elapsedRealtime())
+                    reader?.close()
+                    reader=null
+                    lastAhead=0
+                    status="Current scan · Retrying ahead"
+                } else {
+                    ahead.record(target, at, decision(score, true))
                     lastAhead=target
-                    status="Ahead +"+(ahead.lead.coerceAtLeast(0)/100)/10.0+"s"
+                    status=if (ahead.lead > 0) "Ahead +"+(ahead.lead/100)/10.0+"s" else "Late sample"
+                    if (ahead.blocked(at)) tick()
                 }
             }
         }
     }
-    if(lastAhead>pos+500 && pos>=lastAhead-2200)return
-    if(lastAhead!=0L && lastAhead<=pos+500)status="Scanning"
+    if (lastAhead != 0L && lastAhead <= pos) status="Scanning"
+    if (ahead.alreadyScanned(pos)) return
     val screen=visual ?: LocalScreen(a.applicationContext).also { visual=it }
     screen.sample(video()){ score, reason ->
         if(current==generation && enabled){
             if(lastAhead<=q.currentPosition+500)status=if(score==null)"Retrying capture" else "Scanning"
             if(score==null) scans.unavailable(reason)
-            hold=visualHold(score?.let { decision(it, false) },android.os.SystemClock.elapsedRealtime(),hold)
+            hold=visualHold(score?.let { decision(it, false) },q.currentPosition,hold)
+            if (hold > q.currentPosition) tick()
         }
     }
  }
@@ -178,7 +181,6 @@ class Family(val a:Activity):Player.Listener{
  community=if(movie && !prefs.getBoolean(communityKey(url,title)+"off",false))runCatching{decode(prefs.getString(communityKey(url,title),"[]")!!)}.getOrDefault(emptyList()) else emptyList()
  source=if(url.startsWith("content://") || (url.startsWith("http") &&
     android.net.Uri.parse(url).path?.substringAfterLast('.')?.lowercase() in listOf("mp4","mkv","mov","m4v","webm")))url else ""
- fallback=false
  video=surface
  vod=item.type!=ContentType.TV
  val planKey=communityKey(url,title)
@@ -248,7 +250,8 @@ class Family(val a:Activity):Player.Listener{
  }
  val e=if(enabled)evaluate(if(q.isCurrentMediaItemLive)rows else timeline,pos,q.duration,offset,pad,q.isCurrentMediaItemSeekable && !q.isCurrentMediaItemLive) else Effect()
  sample(q,now)
- val block=enabled && (now<hold || ahead.blocked(pos))
+ val predicted=enabled && ahead.blocked(pos)
+ val block=enabled && (pos<hold || predicted)
  val speech=enabled && pos<cueUntil
  val jump=e.seek>pos && last!=e.seek
  if(jump){seeking=true;revealAt=0}
@@ -258,6 +261,7 @@ class Family(val a:Activity):Player.Listener{
  cover.visibility=if(block||seeking||e.cover||e.seek>pos)0 else 8
  if(block||speech||seeking||e.mute||e.seek>pos){if(volume==null)volume=q.volume;if(q.volume!=0f)q.volume=0f}
  else{volume?.let{q.volume=it};volume=null}
+ scans.cover(predicted,pos,cover.visibility==View.VISIBLE && q.volume==0f)
  if(e.warning.isNotEmpty() && e.warning!=lastNotice && enabled)reveal()
  lastNotice=e.warning
  bar.visibility=button.visibility
@@ -289,6 +293,7 @@ class Family(val a:Activity):Player.Listener{
  val host=a as PlayerActivity
  val output=if(host.compatibilityVideo) "TV mode" else "Standard"
  val report=scans.report(enabled,supported,captured,level(FilterKind.FIGHT),status) +
+    (if (supported && enabled && prefetch) "\nLook-ahead · up to 8s · 3s early cover" else "") +
     (if (supported) "\nVideo output · $output" + (if(host.outputChoice==VideoOutput.AUTO) " (Auto)" else " (Saved)") else "")
  val choices=listOf("AI diagnostics   ·   "+summary,if(enabled)t("Disable filters everywhere","تعطيل") else t("Enable filters everywhere","تفعيل"),t("Mark start","تحديد البداية"),t("Mark end & edit","تحديد النهاية وتحرير"),t("Add interval","إضافة فترة"),t("Offset / padding","الإزاحة والهامش"),t("Export JSON","تصدير"),t("Import JSON","استيراد"),if(prefetch)"Disable look-ahead • uses extra data" else "Enable look-ahead • uses extra data")+rows.map{"${stamp(it.start)} – ${stamp(it.end)}  ${it.category} • ${actions[it.action]}"} + previews.map { "Preview skip • ${stamp(it.start)} • ${it.category}" }
  AlertDialog.Builder(a).setTitle((if(enabled && rating.isNotBlank())rating+"\n" else "")+"Family   ·   "+stamp(now).substringBefore(".")+(if(mark>=0)"   Start "+stamp(mark).substringBefore(".") else "")+"\n"+(if(enabled)listOf(status,"Partial coverage").filter{it.isNotBlank()}.joinToString("  ·  ") else "Filtering off")).setItems(choices.toTypedArray()){_,index->
@@ -312,7 +317,6 @@ class Family(val a:Activity):Player.Listener{
                             stopAhead()
                             visual?.close()
                             visual=null
-                            fallback=false
                             scans=ScanStats()
                         }
                         if (resume) q.play()
@@ -341,7 +345,7 @@ class Family(val a:Activity):Player.Listener{
  5,6->(a as PlayerActivity).file(i,key)
  7->{
     prefs.edit().putBoolean("ahead",!prefetch).apply()
-    resetSamples();stopAhead();fallback=false;status=""
+    resetSamples();stopAhead();status=""
     if(resume)q.play()
  }
  else->if(i-8<rows.size)edit(i-8,rows[i-8]) else {
