@@ -287,9 +287,9 @@ class Family(val a:Activity):Player.Listener{
  val captured=android.os.SystemClock.elapsedRealtime()
  val summary=scans.summary(enabled,supported,captured)
  val host=a as PlayerActivity
- val output=if(host.compatibilityVideo) "Compatibility" else "Standard"
+ val output=if(host.compatibilityVideo) "TV mode" else "Standard"
  val report=scans.report(enabled,supported,captured,level(FilterKind.FIGHT),status) +
-    (if (supported) "\nVideo output · $output" else "")
+    (if (supported) "\nVideo output · $output" + (if(host.outputChoice==VideoOutput.AUTO) " (Auto)" else " (Saved)") else "")
  val choices=listOf("AI diagnostics   ·   "+summary,if(enabled)t("Disable filters everywhere","تعطيل") else t("Enable filters everywhere","تفعيل"),t("Mark start","تحديد البداية"),t("Mark end & edit","تحديد النهاية وتحرير"),t("Add interval","إضافة فترة"),t("Offset / padding","الإزاحة والهامش"),t("Export JSON","تصدير"),t("Import JSON","استيراد"),if(prefetch)"Disable look-ahead • uses extra data" else "Enable look-ahead • uses extra data")+rows.map{"${stamp(it.start)} – ${stamp(it.end)}  ${it.category} • ${actions[it.action]}"} + previews.map { "Preview skip • ${stamp(it.start)} • ${it.category}" }
  AlertDialog.Builder(a).setTitle((if(enabled && rating.isNotBlank())rating+"\n" else "")+"Family   ·   "+stamp(now).substringBefore(".")+(if(mark>=0)"   Start "+stamp(mark).substringBefore(".") else "")+"\n"+(if(enabled)listOf(status,"Partial coverage").filter{it.isNotBlank()}.joinToString("  ·  ") else "Filtering off")).setItems(choices.toTypedArray()){_,index->
  val i=index-1
@@ -299,15 +299,27 @@ class Family(val a:Activity):Player.Listener{
     .setMessage(report)
     .apply {
         if (supported && q.currentMediaItem?.localConfiguration?.drmConfiguration == null && q.videoFormat?.drmInitData == null) {
-            setNegativeButton(if(host.compatibilityVideo) "Use standard" else "Try TV mode") { _, _ ->
-                resetSamples()
-                stopAhead()
-                visual?.close()
-                visual=null
-                fallback=false
-                scans=ScanStats()
-                host.switchVideoOutput()
-                if(resume) q.play()
+            setNegativeButton("Video output") { _, _ ->
+                val modes = VideoOutput.values()
+                AlertDialog.Builder(a)
+                    .setTitle("Movies and series · This device")
+                    .setSingleChoiceItems(modes.map { it.title }.toTypedArray(), host.outputChoice.ordinal) { dialog, index ->
+                        dialog.dismiss()
+                        val previous = host.compatibilityVideo
+                        host.selectOutput(modes[index])
+                        if (previous != host.compatibilityVideo) {
+                            resetSamples()
+                            stopAhead()
+                            visual?.close()
+                            visual=null
+                            fallback=false
+                            scans=ScanStats()
+                        }
+                        if (resume) q.play()
+                    }
+                    .setNegativeButton("Cancel") { _, _ -> if (resume) q.play() }
+                    .setOnCancelListener { if (resume) q.play() }
+                    .show()
             }
         }
     }

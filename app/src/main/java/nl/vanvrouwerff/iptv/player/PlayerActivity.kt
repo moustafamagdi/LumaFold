@@ -95,20 +95,33 @@ class PlayerActivity : ComponentActivity() {
     internal var compatibilityVideo by mutableStateOf(false)
         private set
 
-    internal fun switchVideoOutput() {
-        val p = player ?: return
+    private val television by lazy {
+        val mode = resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK
+        mode == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION ||
+            packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK) ||
+            packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_TELEVISION)
+    }
+    private val outputPrefs by lazy { getSharedPreferences("video_output", MODE_PRIVATE) }
+    internal val outputChoice: VideoOutput
+        get() = VideoOutput.saved(outputPrefs.getString("vod", null))
+
+    internal fun selectOutput(mode: VideoOutput) {
+        outputPrefs.edit().putString("vod", mode.name).apply()
+        currentChannelType?.let { applyVideoOutput(it) }
+    }
+
+    private fun applyVideoOutput(type: ContentType) {
+        val useTexture = outputChoice.useTexture(type, television)
+        if (useTexture == compatibilityVideo) return
         playerViewRef?.player = null
         playerViewRef = null
-        compatibilityVideo = !compatibilityVideo
+        compatibilityVideo = useTexture
+        val p = player ?: return
         val params = p.trackSelectionParameters as? DefaultTrackSelector.Parameters ?: return
-        if (compatibilityVideo) {
-            savedTunneling = params.tunnelingEnabled
-            p.trackSelectionParameters = params.buildUpon().setTunnelingEnabled(false).build()
-        } else {
-            p.trackSelectionParameters = params.buildUpon().setTunnelingEnabled(savedTunneling).build()
-        }
+        p.trackSelectionParameters = params.buildUpon()
+            .setTunnelingEnabled(preferredTunneling && !useTexture).build()
     }
-    private var savedTunneling = false
+    private var preferredTunneling = false
     private var playerViewRef: PlayerView? = null
 
     private var channels: List<Channel> = emptyList()
@@ -667,6 +680,7 @@ class PlayerActivity : ComponentActivity() {
         if (!Catchup.isCatchupId(channel.id)) liveReturn = null
         currentIndex = index
         currentChannelType = channel.type
+        applyVideoOutput(channel.type)
         currentItemId = channel.id
         droppedFrames = 0
         errorOverlay = null
@@ -1104,6 +1118,7 @@ class PlayerActivity : ComponentActivity() {
             val audio = settings.preferredAudioLanguage.first()
             val subtitles = settings.preferredSubtitleLanguage.first()
             val tunneling = settings.hardwareAvSync.first()
+            if (player === p) preferredTunneling = tunneling
             frameRateMatching = settings.frameRateMatching.first()
             aspectMode = runCatching { AspectMode.valueOf(aspect) }.getOrDefault(AspectMode.FIT)
             val builder = p.trackSelectionParameters.buildUpon()

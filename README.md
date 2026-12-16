@@ -2,13 +2,19 @@
 
 Native Android IPTV player with a local scene editor and family filtering.
 
-**[Download the Android test build](https://github.com/moustafamagdi/LumaFold/releases/tag/v0.1.0-alpha.21)** · [Build and install](STATUS.md) · [Research](Research.md) · [Test results](tests.csv) · [License](LICENSE)
+**[Download the Android test build](https://github.com/moustafamagdi/LumaFold/releases/tag/v0.1.0-alpha.22)** · [Build and install](STATUS.md) · [Research](Research.md) · [Test results](tests.csv) · [License](LICENSE)
 
 > This prototype has partial filtering coverage. Use synthetic or disposable test sources only. Stream URLs and library caches may contain credentials.
 
+## Automatic video output • Alpha 22
+
+For movies and episodes, Auto uses TV mode on devices reporting Android television UI, Leanback or the television feature. Other devices use Standard. Live channels keep their original video output. To override a misidentified box, choose Family → AI diagnostics → [Video output](Choice22.png) and select [TV mode](ChoiceFocus22.png) or Standard. Return to Auto to remove the override. Choices are stored locally for this device across playback sessions. Earlier releases only kept the choice in memory.
+
+Verified on the Android phone emulator with synthetic VOD. [Auto selected Standard](Auto22.png). After manually selecting [TV mode](TV22.png) the current scan continued despite an initial look-ahead failure. After a force-stop and relaunch, [TV mode remained selected](Saved22.png) and both scan paths produced results. 130 unit tests passed, one skipped. TV selection policy tested with simulated inputs. Physical TV detection and ARM playback not tested here. All four release APKs have the same test signer as Alpha 21 and unchanged assets and matching native libraries.
+
 ## Smaller installers • Alpha 21
 
-[Download dual ARM for Android TV and phones](https://github.com/moustafamagdi/LumaFold/releases/download/v0.1.0-alpha.21/LumaFold-ARM.apk) or [download universal](https://github.com/moustafamagdi/LumaFold/releases/download/v0.1.0-alpha.21/LumaFold.apk). Install one APK. Dual ARM is 98.96 MB, down 53.9% from Alpha 20. Same models and test signing certificate. [Build commands, checks, measurements and limitations](Size21.md).
+[Download dual ARM for Android TV and phones](https://github.com/moustafamagdi/LumaFold/releases/download/v0.1.0-alpha.22/LumaFold-ARM.apk) or [download universal](https://github.com/moustafamagdi/LumaFold/releases/download/v0.1.0-alpha.22/LumaFold.apk). Install one APK. Dual ARM is 98.96 MB, down 53.9% from Alpha 20. Same models and test signing certificate. [Build commands, checks, measurements and limitations](Size21.md).
 
 ## TV scan recovery • Alpha 20
 
@@ -55,9 +61,15 @@ Choose Menu → Refresh library once after upgrading. Use Sort above the groups 
 - [Build log](build-result.txt) and [upstream documentation](UPSTREAM.md)
 
 
+## Automatic video output • Alpha 22
+
+For movies and episodes, Auto uses TV mode on devices reporting Android television UI, Leanback or the television feature. Other devices use Standard. Live channels keep their original video output. To override a misidentified box, choose Family → AI diagnostics → [Video output](Choice22.png) and select [TV mode](ChoiceFocus22.png) or Standard. Return to Auto to remove the override. Choices are stored locally for this device across playback sessions. Earlier releases only kept the choice in memory.
+
+Verified on the Android phone emulator with synthetic VOD. [Auto selected Standard](Auto22.png). After manually selecting [TV mode](TV22.png) the current scan continued despite an initial look-ahead failure. After a force-stop and relaunch, [TV mode remained selected](Saved22.png) and both scan paths produced results. 130 unit tests passed, one skipped. TV selection policy tested with simulated inputs. Physical TV detection and ARM playback not tested here. All four release APKs have the same test signer as Alpha 21 and unchanged assets and matching native libraries.
+
 ## Smaller installers • Alpha 21
 
-[Download dual ARM for Android TV and phones](https://github.com/moustafamagdi/LumaFold/releases/download/v0.1.0-alpha.21/LumaFold-ARM.apk) or [download universal](https://github.com/moustafamagdi/LumaFold/releases/download/v0.1.0-alpha.21/LumaFold.apk). Install one APK. Dual ARM is 98.96 MB, down 53.9% from Alpha 20. Same models and test signing certificate. [Build commands, checks, measurements and limitations](Size21.md).
+[Download dual ARM for Android TV and phones](https://github.com/moustafamagdi/LumaFold/releases/download/v0.1.0-alpha.22/LumaFold-ARM.apk) or [download universal](https://github.com/moustafamagdi/LumaFold/releases/download/v0.1.0-alpha.22/LumaFold.apk). Install one APK. Dual ARM is 98.96 MB, down 53.9% from Alpha 20. Same models and test signing certificate. [Build commands, checks, measurements and limitations](Size21.md).
 
 ## TV scan recovery • Alpha 20
 
@@ -194,7 +206,7 @@ Tap Family or press remote Menu. Mark start, resume, then mark end and edit. Cho
 
 ## Build and evidence
 
-JDK 17, SDK platform and Build Tools 36, Gradle 8.11.1, AGP 8.9.1. Set ANDROID_HOME and JAVA_HOME. On Windows run `gradlew.bat :app:assembleDebug :app:testDebugUnitTest`. Output app/build/outputs/apk/debug/app-debug.apk. Network needed for uncached build dependencies. Local Gradle 8.11.1 used here. APK v2 verified. Universal release APK SHA256 AB2E2362DBFFD787F8247791DC2D3C8384E3DBCE5D80AE29F544BFBE17409FB0.
+JDK 17, SDK platform and Build Tools 36, Gradle 8.11.1, AGP 8.9.1. Set ANDROID_HOME and JAVA_HOME. On Windows run `gradlew.bat :app:assembleDebug :app:testDebugUnitTest`. Output app/build/outputs/apk/debug/app-debug.apk. Network needed for uncached build dependencies. Local Gradle 8.11.1 used here. APK v2 verified. Universal release APK SHA256 B34A612E9C5C105B831ED2AD78BE576A3A5B59807843ACB88DEA122B03EC5764.
 
 100 JVM tests passed and one optional network test was skipped, including seven new SceneTest methods for timing, fallback, effects, merging, missing ends and 10,000 M3U items. See tests.csv and build-result.txt. Android 36 x86_64 handheld emulator cold launch, lab playback, Menu key, interval save at 20629–25629 ms, force-stop and D-pad Down/Center relaunch with four rows observed. PNGs document these steps. Skip.png shows 10.333 s and one action, Mask.png black, Restored.png 20.400 s. No audio output on emulator. Exact frame leakage and volume restoration need physical measurement.
 
