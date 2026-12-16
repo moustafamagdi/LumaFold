@@ -148,6 +148,7 @@ class XtreamPlaylistRepository(
             Channel(
                 id = "xt-live:$streamId",
                 name = s.name,
+                addedMillis = nl.vanvrouwerff.iptv.data.addedMillis(s.added?.asScalarString()),
                 logoUrl = s.streamIcon?.takeIf { it.isNotBlank() },
                 groupTitle = groupTitle,
                 streamUrl = XtreamUrls.stream(host, "live", username, password, "$streamId.ts"),
@@ -175,11 +176,15 @@ class XtreamPlaylistRepository(
             Channel(
                 id = "xt-vod:$streamId",
                 name = s.name,
+                addedMillis = nl.vanvrouwerff.iptv.data.addedMillis(s.added?.asScalarString()),
                 logoUrl = s.streamIcon?.takeIf { it.isNotBlank() },
                 groupTitle = groupTitle,
                 streamUrl = XtreamUrls.stream(host, "movie", username, password, "$streamId.$ext"),
                 epgChannelId = null,
                 type = ContentType.MOVIE,
+                releaseKey = nl.vanvrouwerff.iptv.data.releaseKey(
+                    (s.releaseDate ?: s.releasedate ?: s.release_date ?: s.year)?.asScalarString(), s.name
+                ),
             )
         }
     }
@@ -196,12 +201,16 @@ class XtreamPlaylistRepository(
             Channel(
                 id = "xt-series:$seriesId",
                 name = s.name,
+                addedMillis = nl.vanvrouwerff.iptv.data.addedMillis(s.added?.asScalarString()),
                 logoUrl = s.cover?.takeIf { it.isNotBlank() },
                 groupTitle = groupTitle,
                 // Episodes require a separate get_series_info call — deferred to stap 3.
                 streamUrl = null,
                 epgChannelId = null,
                 type = ContentType.SERIES,
+                releaseKey = nl.vanvrouwerff.iptv.data.releaseKey(
+                    (s.releaseDate ?: s.releasedate ?: s.release_date ?: s.year)?.asScalarString(), s.name
+                ),
             )
         }
     }

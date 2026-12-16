@@ -5,6 +5,14 @@ import android.content.Context
 import android.graphics.*
 import java.nio.*
 
+// The APK stores these assets uncompressed. Map their exact range without a heap copy.
+internal fun mappedModel(context: Context, file: String): MappedByteBuffer =
+    context.assets.openFd(file).use { asset ->
+        asset.createInputStream().use { stream ->
+            stream.channel.map(java.nio.channels.FileChannel.MapMode.READ_ONLY, asset.startOffset, asset.length)
+        }
+    }
+
 // One pair of sessions for the whole process, shared by current and future frames.
 internal object Vision {
     private val env by lazy { OrtEnvironment.getEnvironment() }
@@ -14,6 +22,7 @@ internal object Vision {
     private var initialized=false
     private val pixels=IntArray(256*256)
     private val input=FloatArray(3*256*256)
+    private val tensorBuffer=ByteBuffer.allocateDirect(3*256*256*4).order(ByteOrder.nativeOrder()).asFloatBuffer()
     private val padded=Bitmap.createBitmap(256,256,Bitmap.Config.ARGB_8888)
     private val canvas=Canvas(padded)
     private val paint=Paint(Paint.FILTER_BITMAP_FLAG)
@@ -21,10 +30,11 @@ internal object Vision {
     private val deviations=floatArrayOf(.26862954f,.26130258f,.27577711f)
 
     private fun load(c:Context,file:String):OrtSession {
-        val bytes=c.assets.open(file).use { it.readBytes() }
+        val bytes=mappedModel(c,file)
         return OrtSession.SessionOptions().use {
             it.setIntraOpNumThreads(2)
             it.setInterOpNumThreads(1)
+            it.addConfigEntry("session.intra_op.allow_spinning", "0")
             env.createSession(bytes,it)
         }
     }
@@ -39,7 +49,10 @@ internal object Vision {
                 input[channel*n+i]=(component/255f-mean)/scale
             }
         }
-        OnnxTensor.createTensor(env,FloatBuffer.wrap(input,0,n*3).slice(),longArrayOf(1,3,side.toLong(),side.toLong())).use { tensor ->
+        tensorBuffer.clear()
+        tensorBuffer.put(input,0,n*3)
+        tensorBuffer.flip()
+        OnnxTensor.createTensor(env,tensorBuffer,longArrayOf(1,3,side.toLong(),side.toLong())).use { tensor ->
             session.run(mapOf(session.inputNames.first() to tensor)).use {
                 return (it[0] as OnnxTensor).floatBuffer.let { b->FloatArray(b.remaining()).also { values->b.get(values) } }
             }

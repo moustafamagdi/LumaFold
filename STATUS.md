@@ -1,5 +1,9 @@
 # LumaFold • Android prototype • 16 December 2026
 
+## Sorting and TV performance • Alpha 16
+
+Choose Menu → Refresh library once after upgrading. Use Sort above the groups to set each section's order. [Details, measured performance and limitations](TV16.md).
+
 ## Category browsing and TV controls • Alpha 15
 
 [Live TV](Live15.png), [Movies](Movies15.png) and [Series](Series15.png) now share the Categories layout. Choose a group on the left, then move right to browse its grid. The separate Categories tab is retired. Search and Guide keep their dedicated views.
@@ -103,7 +107,7 @@ Tap Family or press remote Menu. Mark start, resume, then mark end and edit. Cho
 
 ## Build and evidence
 
-JDK 17, SDK platform and Build Tools 36, Gradle 8.11.1, AGP 8.9.1. Set ANDROID_HOME and JAVA_HOME. On Windows run `gradlew.bat :app:assembleDebug :app:testDebugUnitTest`. Output app/build/outputs/apk/debug/app-debug.apk. Network needed for uncached build dependencies. Local Gradle 8.11.1 used here. APK v2 verified. SHA256 335587AD9C8043765385E6EF74DAE58CD478A48039B14615EA03C23F9D861C99.
+JDK 17, SDK platform and Build Tools 36, Gradle 8.11.1, AGP 8.9.1. Set ANDROID_HOME and JAVA_HOME. On Windows run `gradlew.bat :app:assembleDebug :app:testDebugUnitTest`. Output app/build/outputs/apk/debug/app-debug.apk. Network needed for uncached build dependencies. Local Gradle 8.11.1 used here. APK v2 verified. SHA256 F2525C3CF9E4115687DD4037F4AB98BA9A874F7BBDA96C8E6D99FAC184B1AC07.
 
 100 JVM tests passed and one optional network test was skipped, including seven new SceneTest methods for timing, fallback, effects, merging, missing ends and 10,000 M3U items. See tests.csv and build-result.txt. Android 36 x86_64 handheld emulator cold launch, lab playback, Menu key, interval save at 20629–25629 ms, force-stop and D-pad Down/Center relaunch with four rows observed. PNGs document these steps. Skip.png shows 10.333 s and one action, Mask.png black, Restored.png 20.400 s. No audio output on emulator. Exact frame leakage and volume restoration need physical measurement.
 

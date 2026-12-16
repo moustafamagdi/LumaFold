@@ -14,6 +14,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
@@ -186,6 +187,7 @@ fun ChannelsScreen(
                     hoverChannel = hoverChannel,
                     focusMemoryFor = vm::focusMemoryFor,
                     onRememberFocus = vm::rememberFocus,
+                    onSearchOpen = vm::setSearchOpen,
                     onSelectType = vm::selectType,
                     onOpenCategories = onOpenCategories,
                     onOpenGuide = onOpenGuide,
@@ -230,6 +232,7 @@ private fun AmbientBackdrop() {
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun NetflixLayout(
+    onSearchOpen: (Boolean) -> Unit,
     state: ChannelsUiState,
     hoverChannel: Channel?,
     focusMemoryFor: (ContentType) -> RailFocusMemory?,
@@ -276,6 +279,10 @@ private fun NetflixLayout(
     val tabFocusRequester = remember { FocusRequester() }
     var gridCard by remember(state.selectedType) { mutableStateOf<Channel?>(null) }
     var searchVisible by remember { mutableStateOf(false) }
+    androidx.compose.runtime.DisposableEffect(searchVisible) {
+        onSearchOpen(searchVisible)
+        onDispose { onSearchOpen(false) }
+    }
     var contextTarget by remember { mutableStateOf<Channel?>(null) }
     // Tracked via onFocusChanged on the TopBar wrapper — lets us fall BACK through to the
     // system (exit app) only when focus is already on the tabs, instead of bouncing the
@@ -354,14 +361,10 @@ private fun NetflixLayout(
         Box(modifier = Modifier.fillMaxSize()) {
             Column(modifier = Modifier.fillMaxSize()) {
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                    AnimatedContent(
-                        // Re-key on the managing flag so the manage view animates in cleanly.
-                        targetState = state.selectedType to state.managingFavorites,
-                        transitionSpec = {
-                            fadeIn(tween(240)) togetherWith fadeOut(tween(240))
-                        },
-                        label = "type-switch",
-                    ) { (type, managing) ->
+                    // Avoid composing and drawing two complete grids during TV tab changes.
+                    androidx.compose.runtime.key(state.selectedType, state.managingFavorites) {
+                        val type = state.selectedType
+                        val managing = state.managingFavorites
                         when {
                             type == ContentType.TV && managing ->
                                 ManageFavoritesView(
@@ -2367,8 +2370,7 @@ private fun FocusableCard(
     content: @Composable (focused: Boolean) -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
-    LaunchedEffect(focused) { onFocusChange?.invoke(focused) }
-    val scale by animateFloatAsState(
+    val scale = animateFloatAsState(
         targetValue = if (focused) 1.08f else 1f,
         animationSpec = spring(
             stiffness = Spring.StiffnessMediumLow,
@@ -2390,9 +2392,14 @@ private fun FocusableCard(
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
         modifier = Modifier.touchAction(onClick, onLongClick)
             .size(width = width, height = height)
-            .scale(scale)
+            .graphicsLayer { scaleX = scale.value; scaleY = scale.value }
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
-            .onFocusChanged { focused = it.isFocused }
+            .onFocusChanged {
+                if (focused != it.isFocused) {
+                    focused = it.isFocused
+                    onFocusChange?.invoke(focused)
+                }
+            }
             .then(
                 if (focused)
                     Modifier.border(

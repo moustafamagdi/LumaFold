@@ -6,7 +6,7 @@ import androidx.room.PrimaryKey
 
 @Entity(
     tableName = "channels",
-    indices = [Index("groupTitle"), Index("sortIndex"), Index("type"), Index("addedAt")],
+    indices = [Index("groupTitle"), Index("sortIndex"), Index("type"), Index("addedAt"), Index(value = ["type", "groupTitle", "sortIndex"])],
 )
 data class ChannelEntity(
     @PrimaryKey val id: String,
@@ -20,6 +20,7 @@ data class ChannelEntity(
     /** Epoch millis when this row first appeared in the catalogue (preserved across refreshes). */
     val addedAt: Long = 0L,
     @androidx.room.ColumnInfo(defaultValue = "0") val archiveDays: Int = 0,
+    @androidx.room.ColumnInfo(defaultValue = "0") val releaseKey: Int = 0,
 )
 
 @Entity(

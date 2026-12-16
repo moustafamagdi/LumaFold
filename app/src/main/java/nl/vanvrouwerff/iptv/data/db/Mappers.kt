@@ -12,6 +12,8 @@ fun ChannelEntity.toDomain(): Channel = Channel(
     streamUrl = streamUrl,
     epgChannelId = epgChannelId,
     type = runCatching { ContentType.valueOf(type) }.getOrDefault(ContentType.TV),
+    addedMillis = addedAt,
+    releaseKey = releaseKey,
     archiveDays = archiveDays,
 )
 
@@ -27,6 +29,7 @@ fun Channel.toEntity(
     epgChannelId = epgChannelId,
     sortIndex = sortIndex,
     type = type.name,
-    addedAt = addedAt,
+    addedAt = addedMillis.takeIf { it > 0 } ?: addedAt,
+    releaseKey = if (type == ContentType.TV || releaseKey > 0) releaseKey else nl.vanvrouwerff.iptv.data.releaseKey(null, name),
     archiveDays = archiveDays,
 )

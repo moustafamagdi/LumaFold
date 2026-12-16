@@ -17,6 +17,7 @@ val localProps: Properties = Properties().apply {
 val tmdbBearerToken: String = localProps.getProperty("TMDB_BEARER_TOKEN", "")
 
 android {
+    androidResources { noCompress += listOf("onnx", "tflite") }
     namespace = "nl.vanvrouwerff.iptv"
     compileSdk = 36
     buildToolsVersion = "36.0.0"
@@ -25,8 +26,8 @@ android {
         applicationId = "org.lumafold.family"
         minSdk = 29
         targetSdk = 34
-        versionCode = 15
-        versionName = "0.1.0-alpha.15"
+        versionCode = 16
+        versionName = "0.1.0-alpha.16"
 
         buildConfigField("String", "TMDB_BEARER_TOKEN", "\"$tmdbBearerToken\"")
     }

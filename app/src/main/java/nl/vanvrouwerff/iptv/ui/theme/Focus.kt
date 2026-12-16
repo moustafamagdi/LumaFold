@@ -7,7 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
@@ -27,12 +27,12 @@ object FocusStyle {
 
 fun Modifier.tvFocus(focused: Boolean, shape: Shape, focusedScale: Float = FocusStyle.RowScale): Modifier =
     composed {
-        val scale by animateFloatAsState(
+        val scale = animateFloatAsState(
             targetValue = if (focused) focusedScale else 1f,
             animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
             label = "tv-focus-scale",
         )
         this
-            .scale(scale)
+            .graphicsLayer { scaleX = scale.value; scaleY = scale.value }
             .then(if (focused) Modifier.border(2.dp, FocusStyle.Border, shape) else Modifier)
     }

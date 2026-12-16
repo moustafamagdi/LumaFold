@@ -97,32 +97,31 @@ interface ChannelDao {
 
     @Transaction
     suspend fun replaceAll(channels: List<ChannelEntity>, categories: List<CategoryEntity>) {
-        // Preserve addedAt across refreshes: a channel that already existed keeps its
-        // original timestamp, only genuinely-new IDs get a fresh `now`. Without this the
-        // "Nieuw in je catalogus" rail would re-flood with every catalogue refresh.
-        // On the very first import nothing is "new" — stamp 0 so the rail stays empty
-        // instead of listing an arbitrary slice of the whole catalogue.
+        // Prefer provider timestamps. Otherwise retain the local first-seen date,
+        // leaving initial imports undated instead of marking the whole library new.
         val now = System.currentTimeMillis()
         val existing = getAddedAtSnapshot().associate { it.id to it.addedAt }
         val firstImport = existing.isEmpty()
-        val merged = channels.map { ch ->
-            val previous = existing[ch.id]
-            when {
-                previous != null -> ch.copy(addedAt = previous)
-                firstImport -> ch.copy(addedAt = 0L)
-                else -> ch.copy(addedAt = now)
-            }
-        }
         clearChannels()
         clearCategories()
         insertCategories(categories)
-        // Chunk large inserts. Room does per-row binds on a prepared statement, so the
-        // driver allocates a 200k-row ArrayList of bindings up front when passed one
-        // giant list — measurable GC pressure on the Formuler. Chunking at 1 000 keeps
-        // peak allocations low without adding round-trips that matter. Still one outer
-        // @Transaction, so Flow observers only fire once on commit.
-        merged.chunked(1000).forEach { insertChannels(it) }
+        for (start in channels.indices step 1000) {
+            val batch = channels.subList(start, minOf(start + 1000, channels.size)).map { ch ->
+                val previous = existing[ch.id]
+                when {
+                    ch.addedAt > 0L -> ch
+                    previous != null -> ch.copy(addedAt = previous)
+                    firstImport -> ch
+                    else -> ch.copy(addedAt = now)
+                }
+            }
+            insertChannels(batch)
+        }
     }
+
+    @Query("SELECT c.* FROM channels c JOIN favorites f ON c.id = f.channelId " +
+        "WHERE f.profileId = :profileId AND c.type = :type ORDER BY f.position, f.addedAt")
+    fun observeFavoriteChannels(profileId: String, type: String): Flow<List<ChannelEntity>>
 
     /** Favourite ids in the user's chosen order. */
     @Query("SELECT channelId FROM favorites WHERE profileId = :profileId ORDER BY position ASC, addedAt ASC")

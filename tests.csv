@@ -10,6 +10,7 @@
 "nl.vanvrouwerff.iptv.data.CatchupTest","6","0","0","0"
 "nl.vanvrouwerff.iptv.data.DisplayNamesTest","15","0","0","0"
 "nl.vanvrouwerff.iptv.data.epg.XmltvParserTest","4","0","0","0"
+"nl.vanvrouwerff.iptv.data.LibrarySortTest","7","0","0","0"
 "nl.vanvrouwerff.iptv.data.m3u.M3uParserTest","11","0","0","0"
 "nl.vanvrouwerff.iptv.data.remote.HttpClientTest","1","0","0","0"
 "nl.vanvrouwerff.iptv.data.settings.SourceSetupTest","3","0","0","0"

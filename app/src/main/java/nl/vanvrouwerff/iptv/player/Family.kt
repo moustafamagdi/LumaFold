@@ -252,8 +252,12 @@ class Family(val a:Activity):Player.Listener{
  if(hit&&!active)count++
  active=hit
  cover.visibility=if(block||seeking||e.cover||e.seek>pos)0 else 8
- if(block||speech||seeking||e.mute||e.seek>pos){if(volume==null)volume=q.volume;q.volume=0f}
+ if(block||speech||seeking||e.mute||e.seek>pos){if(volume==null)volume=q.volume;if(q.volume!=0f)q.volume=0f}
  else{volume?.let{q.volume=it};volume=null}
+ if(e.warning.isNotEmpty() && e.warning!=lastNotice && enabled)reveal()
+ lastNotice=e.warning
+ bar.visibility=button.visibility
+ if(button.visibility==View.VISIBLE){
  val summary=when {
     !enabled -> "Filters off"
     block -> "Visual block"
@@ -264,10 +268,8 @@ class Family(val a:Activity):Player.Listener{
     else -> "Partial · $count/${timeline.size}"
  }
  val label=if(button.hasFocus())"OK   ·   Family menu" else if(controlsHint && !button.isInTouchMode)"↑ Family  ·  $summary" else "Family  ·  $summary"
- if(e.warning.isNotEmpty() && e.warning!=lastNotice && enabled)reveal()
- lastNotice=e.warning
- bar.visibility=button.visibility
  if(button.text.toString()!=label)button.text=label
+ }
  if(jump){last=e.seek;q.seekTo(last)}
  }
  fun menu(){
@@ -278,7 +280,7 @@ class Family(val a:Activity):Player.Listener{
  val previews=community.filter { it.action==0 && allowed(it) }
  val prefetch=prefs.getBoolean("ahead",true)
  val choices=listOf(if(enabled)t("Disable filters everywhere","تعطيل") else t("Enable filters everywhere","تفعيل"),t("Mark start","تحديد البداية"),t("Mark end & edit","تحديد النهاية وتحرير"),t("Add interval","إضافة فترة"),t("Offset / padding","الإزاحة والهامش"),t("Export JSON","تصدير"),t("Import JSON","استيراد"),if(prefetch)"Disable look-ahead • uses extra data" else "Enable look-ahead • uses extra data")+rows.map{"${stamp(it.start)} – ${stamp(it.end)}  ${it.category} • ${actions[it.action]}"} + previews.map { "Preview skip • ${stamp(it.start)} • ${it.category}" }
- AlertDialog.Builder(a).setTitle((if(enabled && rating.isNotBlank())rating+"\n" else "")+"Family   ·   "+stamp(now).substringBefore(".")+(if(mark>=0)"   Start "+stamp(mark).substringBefore(".") else "")+"\n"+(if(enabled)listOf(status,"Partial coverage",if(recent!="None")"Last flag: "+recent else "").filter{it.isNotBlank()}.joinToString("  ·  ") else "Filtering off")).setItems(choices.toTypedArray()){_,i->
+ AlertDialog.Builder(a).setTitle((if(enabled && rating.isNotBlank())rating+"\n" else "")+"Family   ·   "+stamp(now).substringBefore(".")+(if(mark>=0)"   Start "+stamp(mark).substringBefore(".") else "")+"\n"+(if(enabled)listOf(status,"Partial coverage",if(engines!="Starting")engines else "",if(recent!="None")"Last flag: "+recent else "").filter{it.isNotBlank()}.joinToString("  ·  ") else "Filtering off")).setItems(choices.toTypedArray()){_,i->
  when(i){
  0->{
     enabled=!enabled

@@ -52,4 +52,4 @@
 > Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
 > Task :app:processDebugUnitTestJavaRes UP-TO-DATE
 > Task :app:testDebugUnitTest
-BUILD SUCCESSFUL in 15s
+BUILD SUCCESSFUL in 14s

@@ -147,14 +147,6 @@ private object ChannelsDerivations {
     fun playable(channels: List<Channel>): List<Channel> =
         channels.filter { it.streamUrl != null }
 
-    fun favorites(
-        selectedType: ContentType,
-        channels: List<Channel>,
-        favoriteIds: Set<String>,
-    ): List<Channel> =
-        if (selectedType != ContentType.TV || favoriteIds.isEmpty()) emptyList()
-        else inFavoriteOrder(channels, favoriteIds)
-
     fun hero(
         selectedType: ContentType,
         channels: List<Channel>,
@@ -366,17 +358,17 @@ class ChannelsViewModel : ViewModel() {
     private val searchQueryFlow = MutableStateFlow("")
     private val activeProfileIdFlow = app.activeProfileId
 
-    // Keep one hot StateFlow per content type so tab switches are instant after the first
-    // load. `flatMapLatest` on selectedType would otherwise cancel the previous query and
-    // force Room to re-read 20–40k rows each time the user flips tabs. Eager `stateIn` keeps
-    // all three warm; memory cost is bounded by `limitFor` plus the country filter.
+    // Only search suggestions, channel management and TMDB matching need full slices.
+    private val searchOpen = MutableStateFlow(false)
+    fun setSearchOpen(open: Boolean) { searchOpen.value = open }
+
     private val channelsByType: Map<ContentType, StateFlow<List<Channel>>> =
         ContentType.values().associateWith { type ->
             combine(dao.observeChannelsByType(type.name, limitFor(type)), app.kidsMode) { rows, kids ->
-                AdultContent.filterChannels(rows.map { it.toDomain() }.distinctBy { it.id }, kids) { it.groupTitle }
+                AdultContent.filterChannels(rows.map { it.toDomain() }, kids) { it.groupTitle }
             }
                 .flowOn(Dispatchers.Default)
-                .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(2000, 0), emptyList())
         }
 
     private val categoriesByType: Map<ContentType, StateFlow<List<String>>> =
@@ -385,7 +377,7 @@ class ChannelsViewModel : ViewModel() {
                 rows.map { it.name }.distinct().filterNot { kids && AdultContent.isAdultCategory(it) }
             }
                 .flowOn(Dispatchers.Default)
-                .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(2000, 0), emptyList())
         }
 
     init {
@@ -393,19 +385,22 @@ class ChannelsViewModel : ViewModel() {
             .onEach { on -> _state.update { it.copy(trailersAutoplay = on) } }
             .launchIn(viewModelScope)
 
-        // Emit the cached slice for the selected tab. Because each `channelsByType` entry is
-        // a warm StateFlow, switching tabs re-emits the already-computed list synchronously —
-        // the expensive Room query + entity mapping only runs once per type, in the background.
-        selectedTypeFlow
-            .flatMapLatest { type -> channelsByType.getValue(type) }
-            .onEach { channels ->
-                _state.update { it.copy(loading = false, channels = channels) }
-            }
+        combine(selectedTypeFlow, searchOpen, _state.map { it.managingFavorites }.distinctUntilChanged()) { type, search, manage ->
+            type.takeIf { search || manage }
+        }.distinctUntilChanged().flatMapLatest { type ->
+            if (type == null) flowOf(emptyList<Channel>() to emptyList<String>())
+            else combine(channelsByType.getValue(type), categoriesByType.getValue(type)) { rows, groups -> rows to groups }
+        }.onEach { (rows, groups) -> _state.update { it.copy(channels = rows, categories = groups) } }
             .launchIn(viewModelScope)
 
-        selectedTypeFlow
-            .flatMapLatest { type -> categoriesByType.getValue(type) }
-            .onEach { cats -> _state.update { it.copy(categories = cats) } }
+        combine(selectedTypeFlow, activeProfileIdFlow, app.kidsMode) { type, profile, kids ->
+            Triple(type, profile, kids)
+        }.flatMapLatest { (type, profile, kids) ->
+            dao.observeFavoriteChannels(profile, type.name).map { rows ->
+                AdultContent.filterChannels(rows.map { it.toDomain() }, kids) { it.groupTitle }
+            }
+        }.flowOn(Dispatchers.Default)
+            .onEach { rows -> _state.update { it.copy(favoriteChannels = rows) } }
             .launchIn(viewModelScope)
 
         // "Nieuw in je catalogus": observe channels added in the last 14 days. Window is
@@ -501,7 +496,7 @@ class ChannelsViewModel : ViewModel() {
         dao.observeChannelCount()
             .onEach { count ->
                 _state.update {
-                    it.copy(hasAnyChannels = count > 0, totalChannelCount = count)
+                    it.copy(loading = false, hasAnyChannels = count > 0, totalChannelCount = count)
                 }
             }
             .launchIn(viewModelScope)
@@ -589,9 +584,6 @@ class ChannelsViewModel : ViewModel() {
             .map { inputs ->
                 DerivedFields(
                     playable = ChannelsDerivations.playable(inputs.channels),
-                    favorites = ChannelsDerivations.favorites(
-                        inputs.selectedType, inputs.channels, inputs.favoriteIds,
-                    ),
                     hero = ChannelsDerivations.hero(
                         inputs.selectedType, inputs.channels, inputs.lastWatchedId,
                     ),
@@ -619,7 +611,6 @@ class ChannelsViewModel : ViewModel() {
                 _state.update {
                     it.copy(
                         playableChannels = d.playable,
-                        favoriteChannels = d.favorites,
                         hero = d.hero,
                         heroes = d.heroes,
                         rails = d.rails,
@@ -749,9 +740,8 @@ class ChannelsViewModel : ViewModel() {
 
         // Hydrate cached/fresh IDs against the currently-loaded catalogue. Missing IDs are
         // silently dropped (e.g. after a source change renamed or removed the entry).
-        combine(idsFlow, channelsByType.getValue(type)) { ids, channels ->
-            if (ids.isEmpty() || channels.isEmpty()) emptyList()
-            else {
+        idsFlow.flatMapLatest { ids ->
+            if (ids.isEmpty()) flowOf(emptyList()) else channelsByType.getValue(type).map { channels ->
                 val byId = channels.associateBy { it.id }
                 ids.mapNotNull { byId[it] }
             }
@@ -770,6 +760,7 @@ class ChannelsViewModel : ViewModel() {
             }
             if (cached != null && app.tmdbPopular.isFresh(cached)) return@launch
 
+            if (!nl.vanvrouwerff.iptv.data.tmdb.TmdbClient.isConfigured) return@launch
             // Stale or missing: wait for the catalogue to populate, then do the real work.
             val channels = channelsByType.getValue(type).first { it.isNotEmpty() }
             val tmdb = runCatching { fetchTmdb() }.getOrElse { return@launch }
@@ -828,7 +819,6 @@ private data class DerivationInputs(
 
 private data class DerivedFields(
     val playable: List<Channel>,
-    val favorites: List<Channel>,
     val hero: Channel?,
     val heroes: List<Channel>,
     val rails: List<Rail>,

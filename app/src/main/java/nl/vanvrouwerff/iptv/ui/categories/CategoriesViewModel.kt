@@ -66,7 +66,7 @@ class CategoriesViewModel : ViewModel() {
                 items = list.orEmpty(),
                 loading = effective != null && list == null,
             )
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CategoryBrowseState())
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(2000, 0), CategoryBrowseState())
 
     fun load(contentType: ContentType, initialCategory: String?) {
         if (type.value != contentType) {

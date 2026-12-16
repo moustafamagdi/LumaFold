@@ -19,6 +19,7 @@ data class XtreamLiveStream(
     @SerialName("category_id") val categoryId: JsonElement? = null,
     @SerialName("tv_archive") val tvArchive: JsonElement? = null,
     @SerialName("tv_archive_duration") val tvArchiveDuration: JsonElement? = null,
+    val added: JsonElement? = null,
 )
 
 @Serializable
@@ -28,6 +29,11 @@ data class XtreamVodStream(
     @SerialName("stream_icon") val streamIcon: String? = null,
     @SerialName("category_id") val categoryId: JsonElement? = null,
     @SerialName("container_extension") val containerExtension: String? = null,
+    val added: JsonElement? = null,
+    val releaseDate: JsonElement? = null,
+    val releasedate: JsonElement? = null,
+    val release_date: JsonElement? = null,
+    val year: JsonElement? = null,
 )
 
 @Serializable
@@ -36,6 +42,11 @@ data class XtreamSeries(
     val name: String,
     val cover: String? = null,
     @SerialName("category_id") val categoryId: JsonElement? = null,
+    val added: JsonElement? = null,
+    val releaseDate: JsonElement? = null,
+    val releasedate: JsonElement? = null,
+    val release_date: JsonElement? = null,
+    val year: JsonElement? = null,
 )
 
 @Serializable

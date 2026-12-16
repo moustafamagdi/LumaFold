@@ -67,10 +67,7 @@ class LocalScreen(private val context:Context) {
 
     private fun predict(ratio:Float):FrameScores {
         val interpreter=model ?: run {
-            val bytes=context.assets.open("nsfw.tflite").use { it.readBytes() }
-            val buffer=ByteBuffer.allocateDirect(bytes.size).order(ByteOrder.nativeOrder())
-            buffer.put(bytes)
-            buffer.rewind()
+            val buffer=mappedModel(context,"nsfw.tflite")
             Interpreter(buffer,Interpreter.Options().setNumThreads(1)).also { model=it }
         }
         bitmap.getPixels(pixels,0,224,0,0,224,224)

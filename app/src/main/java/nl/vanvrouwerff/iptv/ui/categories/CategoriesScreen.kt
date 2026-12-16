@@ -1,6 +1,7 @@
 package nl.vanvrouwerff.iptv.ui.categories
 import nl.vanvrouwerff.iptv.ui.theme.*
 
+import nl.vanvrouwerff.iptv.data.LibrarySort
 import nl.vanvrouwerff.iptv.data.DisplayNames
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -88,7 +89,23 @@ fun CategoriesScreen(
     }
     var shortcut by rememberSaveable(type.name) { mutableStateOf<String?>(null) }
     val active = shortcut?.takeIf { it in shortcuts }
-    val displayed = shortcuts[active] ?: state.items
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val prefs = remember { context.getSharedPreferences("library_sort", 0) }
+    val options = remember(type) {
+        LibrarySort.values().filterNot { type == ContentType.TV && it.name.startsWith("RELEASE") }
+    }
+    var order by remember(type) {
+        mutableStateOf(options.firstOrNull { it.name == prefs.getString(type.name, null) } ?: LibrarySort.DEFAULT)
+    }
+    val rows = shortcuts[active] ?: state.items
+    // Reset results on group/profile changes so old cards cannot be opened while sorting.
+    val rowVersion = remember(rows) { Any() }
+    val displayed = if (order == LibrarySort.DEFAULT) rows else androidx.compose.runtime.key(rowVersion, order) {
+        val sorted by androidx.compose.runtime.produceState<List<Channel>>(emptyList()) {
+            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { order.order(rows) }
+        }
+        sorted
+    }
     val allowInitialFocus = remember { autoFocus }
 
     val selectedFocus = remember { FocusRequester() }
@@ -130,46 +147,56 @@ fun CategoriesScreen(
             val listState = remember(state.categories.isNotEmpty()) {
                 androidx.compose.foundation.lazy.LazyListState(if (initialCategory == null && selectedIndex <= shortcuts.size) 0 else selectedIndex, 0)
             }
-            LazyColumn(
-                state = listState,
+            Column(
                 modifier = Modifier
                     .width(if(compactScreen)212.dp else 288.dp)
                     .fillMaxHeight()
                     .background(IptvPalette.SurfaceElevated, RoundedCornerShape(14.dp))
                     .padding(vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                shortcuts.keys.forEach { label ->
-                    item(key = "shortcut:" + label) {
-                        Box(if (active == label) Modifier.focusRequester(selectedFocus) else Modifier) {
-                            CategoryItem(label, active == label) { shortcut = label }
+                CategoryItem("Sort · " + order.label, false) {
+                    android.app.AlertDialog.Builder(context)
+                        .setTitle("Sort by")
+                        .setSingleChoiceItems(options.map { it.option }.toTypedArray(), options.indexOf(order)) { dialog, index ->
+                            order = options[index]
+                            prefs.edit().putString(type.name, order.name).apply()
+                            dialog.dismiss()
+                        }.setNegativeButton("Cancel", null).show()
+                }
+                Spacer(Modifier.height(6.dp))
+                LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    shortcuts.keys.forEach { label ->
+                        item(key = "shortcut:" + label) {
+                            Box(if (active == label) Modifier.focusRequester(selectedFocus) else Modifier) {
+                                CategoryItem(label, active == label) { shortcut = label }
+                            }
                         }
                     }
-                }
-                itemsIndexed(state.categories, key = { _, c -> "group:" + c }) { _, cat ->
-                    val isSelected = active == null && cat == state.selected
-                    Box(
-                        modifier = if (isSelected) Modifier.focusRequester(selectedFocus) else Modifier,
-                    ) {
-                        CategoryItem(
-                            label = DisplayNames.clean(cat),
-                            selected = isSelected,
-                            onClick = { shortcut = null; vm.select(cat) },
-                        )
+                    itemsIndexed(state.categories, key = { _, c -> "group:" + c }) { _, cat ->
+                        val isSelected = active == null && cat == state.selected
+                        Box(
+                            modifier = if (isSelected) Modifier.focusRequester(selectedFocus) else Modifier,
+                        ) {
+                            CategoryItem(
+                                label = DisplayNames.clean(cat),
+                                selected = isSelected,
+                                onClick = { shortcut = null; vm.select(cat) },
+                            )
+                        }
                     }
                 }
             }
             Spacer(Modifier.width(24.dp))
-            val playable = remember(displayed) { displayed.filter { it.streamUrl != null } }
-            if (!state.loading && displayed.isEmpty()) {
+            val playable = remember(displayed) { if (type == ContentType.TV) displayed.filter { it.streamUrl != null } else emptyList() }
+            if (displayed.isEmpty()) {
                 Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
                     Text(
-                        text = stringResource(R.string.categories_empty),
+                        text = if (state.loading || rows.isNotEmpty()) "Loading…" else stringResource(R.string.categories_empty),
                         style = MaterialTheme.typography.titleMedium,
                         color = IptvPalette.TextSecondary,
                     )
                 }
-            } else androidx.compose.runtime.key(type, active, state.selected) {
+            } else androidx.compose.runtime.key(type, active, state.selected, order) {
                 LazyVerticalGrid(
                     columns = if (type == ContentType.TV) GridCells.Adaptive(if (compactScreen) 160.dp else 220.dp) else GridCells.Adaptive(if (compactScreen) 112.dp else 168.dp),
                     modifier = Modifier.weight(1f).fillMaxHeight(),

@@ -111,7 +111,7 @@ class IptvApp : Application(), ImageLoaderFactory {
         .okHttpClient { HttpClient.okHttp }
         .memoryCache {
             MemoryCache.Builder(this)
-                .maxSizeBytes(64 * 1024 * 1024)
+                .maxSizeBytes(minOf(Runtime.getRuntime().maxMemory() / 8, 64L * 1024 * 1024).toInt())
                 .build()
         }
         .diskCache {
@@ -120,7 +120,8 @@ class IptvApp : Application(), ImageLoaderFactory {
                 .maxSizeBytes(200L * 1024 * 1024)
                 .build()
         }
-        .crossfade(true)
+        .crossfade(!packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK) &&
+            !getSystemService(android.app.ActivityManager::class.java).isLowRamDevice)
         .respectCacheHeaders(false)
         .build()
 

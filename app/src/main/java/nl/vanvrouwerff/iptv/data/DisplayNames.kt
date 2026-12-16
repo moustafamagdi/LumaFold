@@ -9,13 +9,15 @@ object DisplayNames {
     private val dashOrPipe = Regex("""^\s*[A-Z]{2}\s*[$BARS\-–]\s+""")
     private val edgeSeparators = Regex("""^[\s$BARS\-–:•·]+|[\s$BARS\-–:•·]+$""")
 
+    private val spaces = Regex("""\s{2,}""")
+
     fun clean(raw: String): String {
         var s = raw
         s = bracketed.replaceFirst(s, "")
         s = colon.replaceFirst(s, "")
         s = dashOrPipe.replaceFirst(s, "")
         s = edgeSeparators.replace(s, "")
-        s = s.replace(Regex("""\s{2,}"""), " ")
+        s = s.replace(spaces, " ")
         return s.ifBlank { raw.trim() }
     }
 }
