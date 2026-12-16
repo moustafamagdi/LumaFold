@@ -25,8 +25,8 @@ android {
         applicationId = "org.lumafold.family"
         minSdk = 29
         targetSdk = 34
-        versionCode = 14
-        versionName = "0.1.0-alpha.14"
+        versionCode = 15
+        versionName = "0.1.0-alpha.15"
 
         buildConfigField("String", "TMDB_BEARER_TOKEN", "\"$tmdbBearerToken\"")
     }
@@ -144,8 +144,3 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 }
-
-
-
-
-

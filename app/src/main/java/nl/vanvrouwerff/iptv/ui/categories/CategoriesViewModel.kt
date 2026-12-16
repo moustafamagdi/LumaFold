@@ -43,7 +43,7 @@ class CategoriesViewModel : ViewModel() {
     }
 
     private val items = combine(type, selected) { t, c -> t to c }.flatMapLatest { (t, c) ->
-        when {
+        val rows = when {
             t == null || c == null -> kotlinx.coroutines.flow.flowOf(null)
             c == ChannelsUiState.UNCATEGORIZED ->
                 combine(
@@ -52,17 +52,19 @@ class CategoriesViewModel : ViewModel() {
                 ) { a, b -> (a + b).map { it.toDomain() } }
             else -> dao.observeByTypeAndGroup(t.name, c).map { list -> list.map { it.toDomain() } }
         }
+        rows.map { c to it }
     }.flowOn(Dispatchers.Default)
 
     val state: StateFlow<CategoryBrowseState> =
-        combine(categories, selected, items) { cats, sel, list ->
+        combine(categories, selected, items) { cats, sel, result ->
             val effective = sel?.takeIf { it in cats } ?: cats.firstOrNull()
             if (effective != sel && effective != null) selected.value = effective
+            val list = result.second.takeIf { effective != null && result.first == effective }
             CategoryBrowseState(
                 categories = cats,
                 selected = effective,
                 items = list.orEmpty(),
-                loading = list == null,
+                loading = effective != null && list == null,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CategoryBrowseState())
 

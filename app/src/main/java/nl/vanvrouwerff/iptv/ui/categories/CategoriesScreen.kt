@@ -21,6 +21,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import nl.vanvrouwerff.iptv.ui.channels.ChannelsUiState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -55,16 +59,42 @@ fun CategoriesScreen(
     initialCategory: String?,
     onBack: () -> Unit,
     onOpen: (Channel, List<Channel>) -> Unit,
+    library: ChannelsUiState? = null,
+    autoFocus: Boolean = true,
+    onDirect: (Channel) -> Unit = {},
+    onContext: (Channel) -> Unit = {},
+    onCardFocus: (Channel?) -> Unit = {},
     vm: CategoriesViewModel = viewModel(key = "categories-${type.name}"),
 ) {
     LaunchedEffect(type, initialCategory) { vm.load(type, initialCategory) }
     val state by vm.state.collectAsState()
-    BackHandler(enabled = true, onBack = onBack)
+    BackHandler(enabled = library == null, onBack = onBack)
+    val shortcuts = remember(type, library?.favoriteChannels, library?.continueWatching,
+        library?.recentlyAdded, library?.popularMovies, library?.popularSeries) {
+        buildMap<String, List<Channel>> {
+            fun addGroup(title: String, channels: List<Channel>) {
+                val matches = channels.filter { it.type == type }.distinctBy { it.id }
+                if (matches.isNotEmpty()) put(title, matches)
+            }
+            if (library != null) {
+                addGroup(if (type == ContentType.TV) ChannelsUiState.FAVORITES else ChannelsUiState.MY_LIST, library.favoriteChannels)
+                if (type != ContentType.TV) {
+                    addGroup(ChannelsUiState.CONTINUE_WATCHING, library.continueWatching)
+                    addGroup("Recently added", library.recentlyAdded)
+                    addGroup(ChannelsUiState.POPULAR_NOW, if (type == ContentType.MOVIE) library.popularMovies else library.popularSeries)
+                }
+            }
+        }
+    }
+    var shortcut by rememberSaveable(type.name) { mutableStateOf<String?>(null) }
+    val active = shortcut?.takeIf { it in shortcuts }
+    val displayed = shortcuts[active] ?: state.items
+    val allowInitialFocus = remember { autoFocus }
 
     val selectedFocus = remember { FocusRequester() }
-    var focusedOnce = remember { booleanArrayOf(false) }
+    val focusedOnce = remember { booleanArrayOf(false) }
     LaunchedEffect(state.selected, state.categories.isNotEmpty()) {
-        if (!focusedOnce[0] && state.selected != null) {
+        if (allowInitialFocus && !focusedOnce[0] && state.selected != null) {
             androidx.compose.runtime.withFrameNanos { }
             if (runCatching { selectedFocus.requestFocus() }.isSuccess) focusedOnce[0] = true
         }
@@ -82,6 +112,7 @@ fun CategoriesScreen(
             .background(IptvPalette.BackgroundDeep)
             .padding(horizontal = gutter, vertical = 12.dp),
     ) {
+        if (library == null) {
         Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically,horizontalArrangement=androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)){
         BackChip(onBack)
         Text(
@@ -93,10 +124,11 @@ fun CategoriesScreen(
         )
         }
         Spacer(Modifier.height(12.dp))
+        }
         Row(modifier = Modifier.fillMaxSize()) {
-            val selectedIndex = state.categories.indexOf(state.selected).coerceAtLeast(0)
+            val selectedIndex = if (active != null) shortcuts.keys.indexOf(active) else shortcuts.size + state.categories.indexOf(state.selected).coerceAtLeast(0)
             val listState = remember(state.categories.isNotEmpty()) {
-                androidx.compose.foundation.lazy.LazyListState(selectedIndex, 0)
+                androidx.compose.foundation.lazy.LazyListState(if (initialCategory == null && selectedIndex <= shortcuts.size) 0 else selectedIndex, 0)
             }
             LazyColumn(
                 state = listState,
@@ -107,22 +139,29 @@ fun CategoriesScreen(
                     .padding(vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                itemsIndexed(state.categories, key = { _, c -> c }) { _, cat ->
-                    val isSelected = cat == state.selected
+                shortcuts.keys.forEach { label ->
+                    item(key = "shortcut:" + label) {
+                        Box(if (active == label) Modifier.focusRequester(selectedFocus) else Modifier) {
+                            CategoryItem(label, active == label) { shortcut = label }
+                        }
+                    }
+                }
+                itemsIndexed(state.categories, key = { _, c -> "group:" + c }) { _, cat ->
+                    val isSelected = active == null && cat == state.selected
                     Box(
                         modifier = if (isSelected) Modifier.focusRequester(selectedFocus) else Modifier,
                     ) {
                         CategoryItem(
                             label = DisplayNames.clean(cat),
                             selected = isSelected,
-                            onClick = { vm.select(cat) },
+                            onClick = { shortcut = null; vm.select(cat) },
                         )
                     }
                 }
             }
             Spacer(Modifier.width(24.dp))
-            val playable = remember(state.items) { state.items.filter { it.streamUrl != null } }
-            if (!state.loading && state.items.isEmpty()) {
+            val playable = remember(displayed) { displayed.filter { it.streamUrl != null } }
+            if (!state.loading && displayed.isEmpty()) {
                 Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
                     Text(
                         text = stringResource(R.string.categories_empty),
@@ -130,25 +169,32 @@ fun CategoriesScreen(
                         color = IptvPalette.TextSecondary,
                     )
                 }
-            } else androidx.compose.runtime.key(state.selected) {
+            } else androidx.compose.runtime.key(type, active, state.selected) {
                 LazyVerticalGrid(
-                    columns = if (type == ContentType.TV) GridCells.Adaptive(220.dp) else GridCells.Adaptive(168.dp),
+                    columns = if (type == ContentType.TV) GridCells.Adaptive(if (compactScreen) 160.dp else 220.dp) else GridCells.Adaptive(if (compactScreen) 112.dp else 168.dp),
                     modifier = Modifier.weight(1f).fillMaxHeight(),
                     contentPadding = PaddingValues(top = 12.dp, bottom = 48.dp, start = 12.dp, end = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalArrangement = Arrangement.spacedBy(20.dp),
                 ) {
-                    items(state.items, key = { it.id }) { channel ->
+                    items(displayed, key = { it.id }) { channel ->
                         when (type) {
                             ContentType.TV -> LogoCard(
                                 channel = channel,
-                                progressFraction = null,
+                                progressFraction = library?.progressById?.get(channel.id),
+                                onFocused = { onCardFocus(channel) },
+                                onBlurred = { onCardFocus(null) },
+                                onLongClick = if (library != null) ({ onContext(channel) }) else null,
+                                nowPlaying = channel.epgChannelId?.let { library?.nowPlayingByEpgId?.get(it) },
                                 onClick = { if (channel.streamUrl != null) onOpen(channel, playable) },
                             )
                             ContentType.MOVIE, ContentType.SERIES -> PosterCard(
                                 channel = channel,
-                                progressFraction = null,
-                                onClick = { onOpen(channel, playable) },
+                                progressFraction = library?.progressById?.get(channel.id),
+                                onFocused = { onCardFocus(channel) },
+                                onBlurred = { onCardFocus(null) },
+                                onLongClick = if (library != null) ({ onContext(channel) }) else null,
+                                onClick = { if (active == ChannelsUiState.CONTINUE_WATCHING) onDirect(channel) else onOpen(channel, playable) },
                             )
                         }
                     }

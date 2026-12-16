@@ -274,7 +274,7 @@ private fun NetflixLayout(
         )
     }
     val tabFocusRequester = remember { FocusRequester() }
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var gridCard by remember(state.selectedType) { mutableStateOf<Channel?>(null) }
     var searchVisible by remember { mutableStateOf(false) }
     var contextTarget by remember { mutableStateOf<Channel?>(null) }
     // Tracked via onFocusChanged on the TopBar wrapper — lets us fall BACK through to the
@@ -299,10 +299,7 @@ private fun NetflixLayout(
             !state.isSearching &&
             !topBarHasFocus,
     ) {
-        scope.launch {
-            runCatching { railsListState.scrollToItem(0) }
-            runCatching { tabFocusRequester.requestFocus() }
-        }
+        tabFocusRequester.requestFocus()
     }
 
     Column(
@@ -313,7 +310,7 @@ private fun NetflixLayout(
                 if (searchVisible || state.managingFavorites || contextTarget != null) return@onPreviewKeyEvent false
                 when (event.nativeKeyEvent.keyCode) {
                     android.view.KeyEvent.KEYCODE_MENU -> {
-                        val card = focusController.focusedCard
+                        val card = gridCard
                         when {
                             card != null -> contextTarget = card
                             state.selectedType == ContentType.TV -> onSetManaging(true)
@@ -342,7 +339,6 @@ private fun NetflixLayout(
             onOpenSettings = onOpenSettings,
             onOpenProfiles = onOpenProfiles,
             onOpenSearch = { searchVisible = true },
-            onOpenCategories = { onOpenCategories(state.selectedType, null) },
             onOpenGuide = onOpenGuide.takeIf { state.selectedType == ContentType.TV },
             onRefresh = onRefresh,
             refreshing = state.refreshing,
@@ -374,6 +370,20 @@ private fun NetflixLayout(
                                     onToggleFavorite = onToggleFavorite,
                                     onMoveFavorite = onMoveFavorite,
                                 )
+                            !searchVisible -> nl.vanvrouwerff.iptv.ui.categories.CategoriesScreen(
+                                type = type,
+                                initialCategory = null,
+                                onBack = { tabFocusRequester.requestFocus() },
+                                library = state,
+                                autoFocus = !topBarHasFocus && type == state.selectedType,
+                                onOpen = { channel, playlist ->
+                                    if (type == ContentType.TV) onPlay(channel, playlist)
+                                    else onOpenDetail(channel)
+                                },
+                                onDirect = onPlayDirect,
+                                onContext = { contextTarget = it },
+                                onCardFocus = { if (state.selectedType == type) gridCard = it },
+                            )
                             else -> RailsView(
                                 state = state,
                                 railsListState = railsListState,
@@ -397,10 +407,7 @@ private fun NetflixLayout(
                         }
                     }
                 }
-                if (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp >= 480) KeyHintStrip(
-                    state = state,
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                )
+
             }
             contextTarget?.let { target ->
                 val close = {
@@ -1183,7 +1190,6 @@ private fun TopBar(
     onOpenSettings: () -> Unit,
     onOpenProfiles: () -> Unit,
     onOpenSearch: () -> Unit,
-    onOpenCategories: () -> Unit,
     onOpenGuide: (() -> Unit)? = null,
     onRefresh: () -> Unit,
     refreshing: Boolean,
@@ -1203,7 +1209,6 @@ private fun TopBar(
         entries.add("Settings" to onOpenSettings)
         entries.add("Subscriptions" to { activity?.finish();Unit })
         entries.add("Profiles   ·   "+(activeProfileName?.replace("Hoofdprofiel","Main profile") ?: "Switch profile") to onOpenProfiles)
-        if(width<625)entries.add("Categories" to onOpenCategories)
         if(onOpenGuide!=null && width<680)entries.add("Programme guide" to onOpenGuide)
         if(selected==ContentType.TV)entries.add("Manage channels" to manage)
         entries.add((if(refreshing)"Updating library…" else "Refresh library") to onRefresh)
@@ -1229,7 +1234,6 @@ private fun TopBar(
                 val active=tab.type==selected
                 TabPill(stringResource(tab.labelRes),active,{onSelect(tab.type)},if(active)selectedTabFocusRequester else null)
             }
-            if(width>=625)TabPill(stringResource(R.string.categories_open),false,onOpenCategories)
             if(width>=680 && onOpenGuide!=null)TabPill(stringResource(R.string.guide_open),false,onOpenGuide)
         }
         if(width>=1240){

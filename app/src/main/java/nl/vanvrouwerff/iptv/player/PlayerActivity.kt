@@ -1101,8 +1101,56 @@ class PlayerActivity : ComponentActivity() {
         }
     }
 
+    // Compose and the native Family badge are separate focus trees. Route the
+    // hand-off before Compose consumes the direction or moves focus to Back.
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (player != null && errorOverlay == null && nextEpisodeInfo == null &&
+            !channelListVisible && !tracksOverlayVisible && numericInput.isEmpty() &&
+            IptvApp.get().reminders.due.value == null) {
+            val key = event.keyCode
+            val pressed = event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0
+            if (key == KeyEvent.KEYCODE_MENU) {
+                if (pressed) {
+                    if (controlsVisible) hideControls()
+                    family.menu()
+                }
+                return true
+            }
+            if (controlsVisible) {
+                if (key == KeyEvent.KEYCODE_DPAD_UP) {
+                    if (pressed) {
+                        controlsHideJob?.cancel()
+                        family.focusBadge()
+                    }
+                    return true
+                }
+                if (family.button.hasFocus()) {
+                    when (key) {
+                        KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER,
+                        KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_BUTTON_A -> {
+                            if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) {
+                                hideControls()
+                                family.button.performClick()
+                            }
+                            return true
+                        }
+                        KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_ESCAPE,
+                        KeyEvent.KEYCODE_DPAD_DOWN -> {
+                            if (pressed) {
+                                family.releaseBadge()
+                                showControls()
+                            }
+                            return true
+                        }
+                        KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> return true
+                    }
+                }
+            }
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        if(keyCode==KeyEvent.KEYCODE_MENU){ family.menu();return true }
         // Numeric digits always enter the channel OSD — even when a panel is open; the user
         // intent is clearly "go to this channel", so we close panels implicitly.
         if (IptvApp.get().reminders.due.value != null) {
@@ -1258,7 +1306,6 @@ class PlayerActivity : ComponentActivity() {
             }
             KeyEvent.KEYCODE_PROG_GREEN,
             KeyEvent.KEYCODE_CAPTIONS,
-            KeyEvent.KEYCODE_MENU,
             KeyEvent.KEYCODE_SETTINGS,
             -> {
                 tracksOverlayVisible = !tracksOverlayVisible
@@ -1293,11 +1340,13 @@ class PlayerActivity : ComponentActivity() {
         channelListVisible = false
         controlsFocusToken++
         controlsVisible = true
+        family.controlsHint=true
         family.reveal()
         bumpControlsTimer()
     }
 
     private fun hideControls() {
+        family.releaseBadge()
         controlsVisible = false
         controlsHideJob?.cancel()
         playerViewRef?.requestFocus()
@@ -1308,7 +1357,7 @@ class PlayerActivity : ComponentActivity() {
         controlsHideJob?.cancel()
         controlsHideJob = lifecycleScope.launch {
             delay(CONTROLS_TIMEOUT_MS)
-            while (player?.isPlaying == false) delay(CONTROLS_TIMEOUT_MS)
+            while (player?.isPlaying == false || family.button.hasFocus()) delay(CONTROLS_TIMEOUT_MS)
             hideControls()
         }
     }
@@ -1551,6 +1600,3 @@ data class TrackGroupSummary(
     val formats: List<Format>,
     val selectedIndex: Int?,
 )
-
-
-

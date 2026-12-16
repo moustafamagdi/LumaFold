@@ -21,6 +21,7 @@ class Family(val a:Activity):Player.Listener{
  val cats=t("Nudity|Sex|Intimacy|Dialogue|Violence|Gore|Disturbing|Sexual violence|Profanity|Drugs|Alcohol|Smoking|Horror|Other","عري|جنس|حميمية|حوار|عنف|دماء|مزعج|عنف جنسي|ألفاظ|مخدرات|كحول|تدخين|رعب|أخرى").split("|")
  val cover=View(a).apply{setBackgroundColor(0xff000000.toInt());visibility=8}
  val button=Button(a).apply {
+    isFocusable=false
     isAllCaps=false;textSize=14f;minHeight=a.px(44);maxWidth=a.resources.displayMetrics.widthPixels/2
     setPadding(a.px(14),0,a.px(14),0);setOnClickListener{menu()}
     fun style(focus:Boolean){
@@ -147,6 +148,19 @@ class Family(val a:Activity):Player.Listener{
  var active=false
  private var lastNotice=""
  private var visibleUntil=0L
+ var controlsHint=false
+ fun focusBadge(){
+    reveal()
+    button.isFocusableInTouchMode=true
+    button.isFocusable=true
+    button.requestFocus()
+ }
+ fun releaseBadge(){
+    controlsHint=false
+    button.isFocusableInTouchMode=false
+    button.isFocusable=false
+    reveal()
+ }
  fun reveal(){ visibleUntil=android.os.SystemClock.elapsedRealtime()+4000;button.visibility=View.VISIBLE }
  val loop=object:Runnable{override fun run(){tick();if(p!=null)button.postDelayed(this,90)}}
  fun stop(){
@@ -156,7 +170,7 @@ class Family(val a:Activity):Player.Listener{
  fun bind(player:ExoPlayer,url:String,item:Channel,seriesName:String?,surface:()->SurfaceView?){
  val title=item.name
  val movie=item.type==ContentType.MOVIE
- stop();recent="None";engines="Starting";reveal();p=player;key=movieKey(url)
+ stop();releaseBadge();recent="None";engines="Starting";reveal();p=player;key=movieKey(url)
  community=if(movie && !prefs.getBoolean(communityKey(url,title)+"off",false))runCatching{decode(prefs.getString(communityKey(url,title),"[]")!!)}.getOrDefault(emptyList()) else emptyList()
  source=if(url.startsWith("content://") || (url.startsWith("http") &&
     android.net.Uri.parse(url).path?.substringAfterLast('.')?.lowercase() in listOf("mp4","mkv","mov","m4v","webm")))url else ""
@@ -221,7 +235,7 @@ class Family(val a:Activity):Player.Listener{
  val pos=q.currentPosition
  val now=android.os.SystemClock.elapsedRealtime()
  if(!q.playWhenReady)visibleUntil=now+4000
- button.visibility=if(now<visibleUntil || !q.playWhenReady)View.VISIBLE else View.GONE
+ button.visibility=if(button.hasFocus() || now<visibleUntil || !q.playWhenReady)View.VISIBLE else View.GONE
  if(!enabled || q.playbackState==Player.STATE_ENDED || q.playbackState==Player.STATE_IDLE)seeking=false
  if(seeking){
     if(q.playbackState!=Player.STATE_READY)revealAt=0
@@ -249,7 +263,7 @@ class Family(val a:Activity):Player.Listener{
     timeline.isEmpty() -> "No timestamps"
     else -> "Partial · $count/${timeline.size}"
  }
- val label="Family  ·  $summary"
+ val label=if(button.hasFocus())"OK   ·   Family menu" else if(controlsHint && !button.isInTouchMode)"↑ Family  ·  $summary" else "Family  ·  $summary"
  if(e.warning.isNotEmpty() && e.warning!=lastNotice && enabled)reveal()
  lastNotice=e.warning
  bar.visibility=button.visibility
@@ -329,7 +343,3 @@ class Family(val a:Activity):Player.Listener{
  dlg.show()
  }
 }
-
-
-
-

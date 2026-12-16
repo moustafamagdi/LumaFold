@@ -1,5 +1,13 @@
 # LumaFold • Android prototype • 16 December 2026
 
+## Category browsing and TV controls • Alpha 15
+
+[Live TV](Live15.png), [Movies](Movies15.png) and [Series](Series15.png) now share the Categories layout. Choose a group on the left, then move right to browse its grid. The separate Categories tab is retired. Search and Guide keep their dedicated views.
+
+With playback controls visible, press Up to [highlight Family](Remote15.png), then OK to [open the menu](Family15.png) even without timestamps. Down or Back returns to controls. Menu opens Family directly.
+
+Android emulator with synthetic data, no physical TV tested. Verified touch tab changes, series detail and resume, [D-pad grid navigation](Grid15.png), [Continue watching](Continue15.png), search and Back, and Family focus retained through a four-second wait before OK. Unit tests passed 112, skipped 1, failed 0. Debug APK signature verified with v2.
+
 ## Interface update • Alpha 14
 
 [Screen review and emulator captures](UX14.md). Search and Menu stay in the library header. Choose Menu → Settings → Family to adjust automatic filtering, category sensitivity and look-ahead before playback. The subscription switcher is available through the brand or Menu. English UI, landscape. 112 tests passed, 1 skipped. Android debug APK verified with v2 signing.
@@ -95,7 +103,7 @@ Tap Family or press remote Menu. Mark start, resume, then mark end and edit. Cho
 
 ## Build and evidence
 
-JDK 17, SDK platform and Build Tools 36, Gradle 8.11.1, AGP 8.9.1. Set ANDROID_HOME and JAVA_HOME. On Windows run `gradlew.bat :app:assembleDebug :app:testDebugUnitTest`. Output app/build/outputs/apk/debug/app-debug.apk. Network needed for uncached build dependencies. Local Gradle 8.11.1 used here. APK v2 verified. SHA256 658BC9384E832E2B335001CC5CCAA7BAAED3E5362EA25976E21440CB8C4B397D.
+JDK 17, SDK platform and Build Tools 36, Gradle 8.11.1, AGP 8.9.1. Set ANDROID_HOME and JAVA_HOME. On Windows run `gradlew.bat :app:assembleDebug :app:testDebugUnitTest`. Output app/build/outputs/apk/debug/app-debug.apk. Network needed for uncached build dependencies. Local Gradle 8.11.1 used here. APK v2 verified. SHA256 335587AD9C8043765385E6EF74DAE58CD478A48039B14615EA03C23F9D861C99.
 
 100 JVM tests passed and one optional network test was skipped, including seven new SceneTest methods for timing, fallback, effects, merging, missing ends and 10,000 M3U items. See tests.csv and build-result.txt. Android 36 x86_64 handheld emulator cold launch, lab playback, Menu key, interval save at 20629–25629 ms, force-stop and D-pad Down/Center relaunch with four rows observed. PNGs document these steps. Skip.png shows 10.333 s and one action, Mask.png black, Restored.png 20.400 s. No audio output on emulator. Exact frame leakage and volume restoration need physical measurement.
 
