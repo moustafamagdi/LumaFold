@@ -16,7 +16,16 @@ fun sceneKind(category:String)=when(category.substringAfterLast("•").trim().lo
     else->null
 }
 
+internal fun fightThreshold(level: Int): Float? = when (level) {
+    1 -> .035f
+    2 -> .015f
+    else -> null
+}
+
 data class FrameScores(val nsfw:Float,val nano:FloatArray?,val margins:FloatArray?) {
+    val fightMargin: Float?
+        get() = margins?.getOrNull(promptKinds.indexOf(FilterKind.FIGHT))?.takeIf { it.isFinite() }
+
     fun hit(level:(FilterKind)->Int):FilterKind? {
         fun test(k:FilterKind,value:Float,standard:Float,sensitive:Float)=
             when(level(k)){1->value>=standard;2->value>=sensitive;else->false}
@@ -31,7 +40,10 @@ data class FrameScores(val nsfw:Float,val nano:FloatArray?,val margins:FloatArra
                 // Injury alone is weak evidence of a fatal attack.
                 if(margins[i] > maxOf(margins[3],margins[4]) &&
                     test(k,margins[i],.070f,.050f))return k
-            }else if(test(k,margins[i],.035f,.015f))return k
+            } else if (k == FilterKind.FIGHT) {
+                val threshold = fightThreshold(level(k)) ?: continue
+                if (fightMargin?.let { it >= threshold } == true) return k
+            } else if(test(k,margins[i],.035f,.015f))return k
         }
         return null
     }

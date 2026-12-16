@@ -1,5 +1,11 @@
 # LumaFold • Android prototype • 16 December 2026
 
+## Playback AI diagnostics • Alpha 19
+
+Choose [Family → AI diagnostics](Menu19.png) during a movie or episode. The menu pauses playback and shows a snapshot. Resume for ten seconds and check again. A rising TinyCLIP count means the model returned physical violence scores. No timestamps refers to the timeline only. Live TV has no visual sampling. Current and ahead count completed samples used for decisions. Failed counts unsuccessful callbacks, excluding busy or discarded work. Flagged samples may repeat and do not count skipped scenes. Counters and peak scores span this playback, including seeks and setting changes. No images or reports are saved by this feature.
+
+On an Android emulator with synthetic color bars, TinyCLIP rose from [4 samples](Scan19.png) to [13 samples](Again19.png) with zero flags. [Physical violence](Levels19.png) changed from Standard to [Sensitive](Sensitive19.png), lowering the [margin threshold](Threshold19.png) from 0.035 to 0.015. Scores are relative image similarities, not probabilities. Brief action may fall between samples or score below threshold. Sensitive may cause false positives. No real fight sequence or physical TV tested. 125 unit tests passed, one skipped. Debug APK v2 verified.
+
 ## Provider category order • Alpha 18
 
 After updating, choose Menu → Refresh library once. [Live TV](Live18.png), [Movies](Movies18.png) and [Series](Series18.png) each follow their Xtream category list. Shortcuts such as Continue watching stay above provider groups. Sort changes only the grid. Empty and filtered groups are omitted. Identical group titles within a type still share one group. Without a category list, named groups retain first-appearance order.
@@ -121,7 +127,7 @@ Tap Family or press remote Menu. Mark start, resume, then mark end and edit. Cho
 
 ## Build and evidence
 
-JDK 17, SDK platform and Build Tools 36, Gradle 8.11.1, AGP 8.9.1. Set ANDROID_HOME and JAVA_HOME. On Windows run `gradlew.bat :app:assembleDebug :app:testDebugUnitTest`. Output app/build/outputs/apk/debug/app-debug.apk. Network needed for uncached build dependencies. Local Gradle 8.11.1 used here. APK v2 verified. SHA256 31ADF6C3EF76070FEB73F8F80A4367D181670011730E42F024691A15FCD3E03F.
+JDK 17, SDK platform and Build Tools 36, Gradle 8.11.1, AGP 8.9.1. Set ANDROID_HOME and JAVA_HOME. On Windows run `gradlew.bat :app:assembleDebug :app:testDebugUnitTest`. Output app/build/outputs/apk/debug/app-debug.apk. Network needed for uncached build dependencies. Local Gradle 8.11.1 used here. APK v2 verified. SHA256 CB6CF6C6921AEDFCD899FF3F1441BB4F98FF146F0E516BA602E1A5431F21F8E7.
 
 100 JVM tests passed and one optional network test was skipped, including seven new SceneTest methods for timing, fallback, effects, merging, missing ends and 10,000 M3U items. See tests.csv and build-result.txt. Android 36 x86_64 handheld emulator cold launch, lab playback, Menu key, interval save at 20629–25629 ms, force-stop and D-pad Down/Center relaunch with four rows observed. PNGs document these steps. Skip.png shows 10.333 s and one action, Mask.png black, Restored.png 20.400 s. No audio output on emulator. Exact frame leakage and volume restoration need physical measurement.
 

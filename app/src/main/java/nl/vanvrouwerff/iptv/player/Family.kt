@@ -61,13 +61,11 @@ class Family(val a:Activity):Player.Listener{
  var timeline=listOf<Scene>()
  private val levels=FilterKind.values().associateWith { prefs.getInt("filter."+it.name,1) }.toMutableMap()
  private fun level(kind:FilterKind)=levels.getValue(kind)
- private var engines="Starting"
- private var recent="None"
- private fun decision(score:FrameScores):Float {
-    engines=listOfNotNull("NSFW",if(score.nano!=null)"Nano" else null,if(score.margins!=null)"TinyCLIP" else null).joinToString(" + ")
-    val kind=score.hit(::level) ?: return 0f
-    recent=kind.label
-    return 1f
+ private var scans = ScanStats()
+ private fun decision(score: FrameScores, future: Boolean): Float {
+    val hit = score.hit(::level)
+    scans.accept(score, future, android.os.SystemClock.elapsedRealtime(), hit)
+    return if (hit == null) 0f else 1f
  }
  private fun allowed(scene:Scene)=sceneKind(scene.category)?.let { level(it)>0 } ?: true
  fun rebuild(){timeline=withCommunity(rows,community.filter(::allowed));bar.invalidate()}
@@ -122,10 +120,11 @@ class Family(val a:Activity):Player.Listener{
             if(current==generation && enabled){
                 val at=q.currentPosition
                 late=if(target-at<1100)late+1 else 0
+                if(score==null) scans.unavailable()
                 if(score==null || late>=2){
                     fallback=true;reader?.close();reader=null;lastAhead=0;status="Scanning"
                 }else{
-                    ahead.record(target,at,decision(score))
+                    ahead.record(target,at,decision(score, true))
                     lastAhead=target
                     status="Ahead +"+(ahead.lead.coerceAtLeast(0)/100)/10.0+"s"
                 }
@@ -138,7 +137,8 @@ class Family(val a:Activity):Player.Listener{
     screen.sample(video()){ score ->
         if(current==generation && enabled){
             if(lastAhead<=q.currentPosition+500)status=if(score==null)"Scan unavailable" else "Scanning"
-            hold=visualHold(score?.let(::decision),android.os.SystemClock.elapsedRealtime(),hold)
+            if(score==null) scans.unavailable()
+            hold=visualHold(score?.let { decision(it, false) },android.os.SystemClock.elapsedRealtime(),hold)
         }
     }
  }
@@ -174,7 +174,7 @@ class Family(val a:Activity):Player.Listener{
  fun bind(player:ExoPlayer,url:String,item:Channel,seriesName:String?,surface:()->SurfaceView?){
  val title=item.name
  val movie=item.type==ContentType.MOVIE
- stop();releaseBadge();recent="None";engines="Starting";reveal();p=player;key=movieKey(url)
+ stop();releaseBadge();scans=ScanStats();reveal();p=player;key=movieKey(url)
  community=if(movie && !prefs.getBoolean(communityKey(url,title)+"off",false))runCatching{decode(prefs.getString(communityKey(url,title),"[]")!!)}.getOrDefault(emptyList()) else emptyList()
  source=if(url.startsWith("content://") || (url.startsWith("http") &&
     android.net.Uri.parse(url).path?.substringAfterLast('.')?.lowercase() in listOf("mp4","mkv","mov","m4v","webm")))url else ""
@@ -283,9 +283,20 @@ class Family(val a:Activity):Player.Listener{
  q.pause()
  val previews=community.filter { it.action==0 && allowed(it) }
  val prefetch=prefs.getBoolean("ahead",true)
- val choices=listOf(if(enabled)t("Disable filters everywhere","تعطيل") else t("Enable filters everywhere","تفعيل"),t("Mark start","تحديد البداية"),t("Mark end & edit","تحديد النهاية وتحرير"),t("Add interval","إضافة فترة"),t("Offset / padding","الإزاحة والهامش"),t("Export JSON","تصدير"),t("Import JSON","استيراد"),if(prefetch)"Disable look-ahead • uses extra data" else "Enable look-ahead • uses extra data")+rows.map{"${stamp(it.start)} – ${stamp(it.end)}  ${it.category} • ${actions[it.action]}"} + previews.map { "Preview skip • ${stamp(it.start)} • ${it.category}" }
- AlertDialog.Builder(a).setTitle((if(enabled && rating.isNotBlank())rating+"\n" else "")+"Family   ·   "+stamp(now).substringBefore(".")+(if(mark>=0)"   Start "+stamp(mark).substringBefore(".") else "")+"\n"+(if(enabled)listOf(status,"Partial coverage",if(engines!="Starting")engines else "",if(recent!="None")"Last flag: "+recent else "").filter{it.isNotBlank()}.joinToString("  ·  ") else "Filtering off")).setItems(choices.toTypedArray()){_,i->
+ val supported=vod && !q.isCurrentMediaItemLive
+ val captured=android.os.SystemClock.elapsedRealtime()
+ val summary=scans.summary(enabled,supported,captured)
+ val report=scans.report(enabled,supported,captured,level(FilterKind.FIGHT),status)
+ val choices=listOf("AI diagnostics   ·   "+summary,if(enabled)t("Disable filters everywhere","تعطيل") else t("Enable filters everywhere","تفعيل"),t("Mark start","تحديد البداية"),t("Mark end & edit","تحديد النهاية وتحرير"),t("Add interval","إضافة فترة"),t("Offset / padding","الإزاحة والهامش"),t("Export JSON","تصدير"),t("Import JSON","استيراد"),if(prefetch)"Disable look-ahead • uses extra data" else "Enable look-ahead • uses extra data")+rows.map{"${stamp(it.start)} – ${stamp(it.end)}  ${it.category} • ${actions[it.action]}"} + previews.map { "Preview skip • ${stamp(it.start)} • ${it.category}" }
+ AlertDialog.Builder(a).setTitle((if(enabled && rating.isNotBlank())rating+"\n" else "")+"Family   ·   "+stamp(now).substringBefore(".")+(if(mark>=0)"   Start "+stamp(mark).substringBefore(".") else "")+"\n"+(if(enabled)listOf(status,"Partial coverage").filter{it.isNotBlank()}.joinToString("  ·  ") else "Filtering off")).setItems(choices.toTypedArray()){_,index->
+ val i=index-1
  when(i){
+ -1 -> AlertDialog.Builder(a)
+    .setTitle("AI diagnostics")
+    .setMessage(report)
+    .setPositiveButton("Done") { _, _ -> if(resume)q.play() }
+    .setNeutralButton("Filter categories") { _, _ -> categories(resume) }
+    .setOnCancelListener { if(resume)q.play() }.show()
  0->{
     enabled=!enabled
     prefs.edit().putBoolean("enabled",enabled).apply()
@@ -312,7 +323,7 @@ class Family(val a:Activity):Player.Listener{
      } else if(resume)q.play()
  }
  }
- if(i<2&&resume)q.play()
+ if(i in 0..1 && resume)q.play()
  }.setNeutralButton("Filter categories"){_,_->categories(resume)}.setOnCancelListener{if(resume)q.play()}.show()
  }
  fun field(box:LinearLayout,title:String,n:Long):EditText{
