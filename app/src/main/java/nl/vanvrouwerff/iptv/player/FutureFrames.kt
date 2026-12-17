@@ -15,9 +15,7 @@ private class Ranges(val url:String):MediaDataSource(){
     @Volatile private var closed=false
     @Volatile private var call:okhttp3.Call?=null
     private var length=-1L
-    private var start=-1L
-    private val bytes=ByteArray(512*1024)
-    private var count=0
+    private val pages = RangePages()
     private var budget=0
     fun begin(){budget=12}
     override fun getSize()=length
@@ -25,10 +23,13 @@ private class Ranges(val url:String):MediaDataSource(){
     @Synchronized override fun readAt(pos:Long,out:ByteArray,offset:Int,size:Int):Int {
         if(closed || pos<0 || (length>=0 && pos>=length))return -1
         if(size==0)return 0
-        if(start<0 || pos<start || pos>=start+count){
+        val page = pages.forPosition(pos)
+        val bytes = page.bytes
+        if (!page.contains(pos)) {
             if(--budget<0)return -1
-            start=-1
-            val request=Request.Builder().url(url).header("Range","bytes=$pos-${pos+bytes.size-1}")
+            page.start = -1
+            val start = pos - pos % bytes.size
+            val request=Request.Builder().url(url).header("Range","bytes=$start-${start+bytes.size-1}")
                 .header("Accept-Encoding","identity").build()
             val next=client.newCall(request)
             call=next
@@ -37,24 +38,25 @@ private class Ranges(val url:String):MediaDataSource(){
                 next.execute().use { response ->
                     if(response.code!=206)return -1
                     val range=response.header("Content-Range") ?: return -1
-                    if(!range.startsWith("bytes $pos-"))return -1
+                    if(!range.startsWith("bytes $start-"))return -1
                     val total=range.substringAfter('/').toLongOrNull() ?: return -1
                     if(total<=pos || (length>=0 && length!=total))return -1
                     length=total
                     val stream=response.body?.byteStream() ?: return -1
-                    count=0
+                    var count=0
                     while(count<bytes.size){
                         val n=stream.read(bytes,count,bytes.size-count)
                         if(n<=0)break
                         count+=n
                     }
-                    if(count==0)return -1
-                    start=pos
+                    if(count <= pos-start)return -1
+                    page.count=count
+                    page.start=start
                 }
             }catch(_:Exception){closed=true;return -1}
         }
-        val i=(pos-start).toInt()
-        val n=minOf(size,count-i)
+        val i=(pos-page.start).toInt()
+        val n=minOf(size,page.count-i)
         bytes.copyInto(out,offset,i,i+n)
         return n
     }

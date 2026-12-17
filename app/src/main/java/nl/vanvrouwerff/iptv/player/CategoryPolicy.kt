@@ -17,7 +17,7 @@ fun sceneKind(category:String)=when(category.substringAfterLast("•").trim().lo
 }
 
 internal fun fightThreshold(level: Int): Float? = when (level) {
-    1 -> .035f
+    1 -> .025f
     2 -> .015f
     else -> null
 }
@@ -35,21 +35,28 @@ data class FrameScores(val nsfw:Float,val nano:FloatArray?,val margins:FloatArra
             if(test(FilterKind.GORE,nano[1],.733f,.55f))return FilterKind.GORE
             if(test(FilterKind.PARTIAL,nano[2],.941f,.75f))return FilterKind.PARTIAL
         }
-        if(margins!=null)for((i,k) in promptKinds.withIndex()){
-            if(k==FilterKind.KILL){
-                // Injury alone is weak evidence of a fatal attack.
-                if(margins[i] > maxOf(margins[3],margins[4]) &&
-                    test(k,margins[i],.070f,.050f))return k
-            } else if (k == FilterKind.FIGHT) {
-                val threshold = fightThreshold(level(k)) ?: continue
-                if (fightMargin?.let { it >= threshold } == true) return k
-            } else if(test(k,margins[i],.035f,.015f))return k
+        if (margins == null || margins.size != promptKinds.size) return null
+        // Compare only TinyCLIP margins. The other models use different scales.
+        var best: FilterKind? = null
+        var highest = Float.NEGATIVE_INFINITY
+        for ((i, kind) in promptKinds.withIndex()) {
+            val value = margins[i]
+            if (!value.isFinite() || value <= highest) continue
+            val qualifies = when (kind) {
+                FilterKind.KILL -> value > maxOf(margins[3], margins[4]) &&
+                    test(kind, value, .070f, .050f)
+                FilterKind.FIGHT -> fightThreshold(level(kind))?.let { value >= it } == true
+                else -> test(kind, value, .035f, .015f)
+            }
+            if (qualifies) {
+                highest = value
+                best = kind
+            }
         }
-        return null
+        return best
     }
     companion object {
         val promptKinds=listOf(FilterKind.KISS,FilterKind.KILL,FilterKind.FIGHT,
             FilterKind.BLOOD,FilterKind.WOUND,FilterKind.PARTIAL)
     }
 }
-

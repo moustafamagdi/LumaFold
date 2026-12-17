@@ -18,7 +18,9 @@ internal object Vision {
     private val env by lazy { OrtEnvironment.getEnvironment() }
     private var nano:OrtSession?=null
     private var clip:OrtSession?=null
-    private var prompts=FloatArray(21*512)
+    // Neutral, kiss, possible killing, physical violence, blood, wounds, partial.
+    private val groupSizes = intArrayOf(11, 2, 2, 13, 4, 2, 3)
+    private val prompts = FloatArray(groupSizes.sum() * 512)
     private var retryAt=0L
     private val pixels=IntArray(256*256)
     private val input=FloatArray(3*256*256)
@@ -60,13 +62,17 @@ internal object Vision {
     }
     private fun margins(vector:FloatArray):FloatArray {
         require(vector.size==512)
-        val scores=FloatArray(21){ row->
-            var dot=0f
-            for(i in vector.indices)dot+=vector[i]*prompts[row*512+i]
-            dot
+        var offset = 0
+        val scores = FloatArray(groupSizes.size) { group ->
+            var best = Float.NEGATIVE_INFINITY
+            repeat(groupSizes[group]) {
+                var dot = 0f
+                for (value in vector) dot += value * prompts[offset++]
+                best = maxOf(best, dot)
+            }
+            best
         }
-        val neutral=(0..8).maxOf { scores[it] }
-        return FloatArray(6){i->maxOf(scores[9+2*i],scores[10+2*i])-neutral}
+        return FloatArray(scores.size - 1) { scores[it + 1] - scores[0] }
     }
     @Synchronized fun classify(c:Context,image:Bitmap,ratio:Float,base:Float):FrameScores {
         val now = android.os.SystemClock.elapsedRealtime()

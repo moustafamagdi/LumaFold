@@ -1,5 +1,9 @@
 # LumaFold • Android prototype • 17 December 2026
 
+## Alpha 28 • Moving combat footage
+
+[Comparison, method and screenshots](docs/Combat28.md). On an Android 16 emulator the preview masked three of four moving clips before onset in both modes, up from one per mode. Distant boxing practice was missed in both. No physical device or general accuracy validation. 155 unit tests passed, one optional live API test skipped. Verified signatures against Alpha 27 and compared model and native assets across four APKs.
+
 ## Playback controls during AI protection • Alpha 27
 
 The opaque layer now sits above video and subtitles and below the controls. For covered full-screen video, OK toggles pause and resume. Navigating away restores normal focus behavior. Dedicated play and pause keys have separate actions. When switching from touch to D-pad, Android can use the first press for focus. Previously a cover could expire when an extraction failed. The player now checks current frames during coverage, waits up to 1.5 seconds for a fresh clear result and adapts the look-ahead sampling step to decoder delays.
@@ -229,17 +233,3 @@ Export and import from Family via system picker. UTF-8 JSON array for the curren
 4. Add versioned provider records, overrides, offline subtitle dictionaries, permitted API adapters with timeout, deduplication, 429 backoff and expiration. Repeat benchmark with authorized data. No paid services or infrastructure provisioned.
 
 Upstream README and docs describe the original project. This file takes precedence for this fork.
-
-
-
-
-
-
-
-
-
-
-
-
-
-

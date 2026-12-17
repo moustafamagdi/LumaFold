@@ -122,7 +122,8 @@ class Family(val a:Activity):Player.Listener{
     val target = if (now>=nextAhead && reader?.inFlight!=true && prefs.getBoolean("ahead",true) && source.isNotBlank() && q.isCurrentMediaItemSeekable)
         ahead.target(pos, q.bufferedPosition, q.duration, now) else null
     if (target != null) {
-        nextAhead=now+650
+        // Faster previews when the decoder can keep up. Never queue concurrent reads.
+        nextAhead = now + if (ahead.lead >= 5000 && level(FilterKind.FIGHT) > 0) 400 else 650
         val scanner=reader ?: LocalScreen(a.applicationContext).also { reader=it }
         scanner.ahead(source,target) { score ->
             if (current == generation && enabled && p === q) {

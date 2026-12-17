@@ -18,9 +18,9 @@ internal class LookAhead {
         val desired = minOf(position + HORIZON, end)
         // Keep pace with slower decoders. A fixed 1.1 s step used to lose lead
         // every cycle and then jump across several seconds of unscanned video.
-        if (lastTarget > position && desired < lastTarget + 450) return null
+        if (lastTarget > position && desired < lastTarget + 400) return null
         if (lastTarget <= position) return desired
-        val step = ((desired - lastTarget) * 3 / 4).coerceIn(1100L, 2400L)
+        val step = ((desired - lastTarget) * 3 / 4).coerceIn(450L, 2400L)
         return minOf(desired, lastTarget + step)
     }
 
