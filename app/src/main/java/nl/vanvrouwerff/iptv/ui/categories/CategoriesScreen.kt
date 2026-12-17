@@ -2,6 +2,7 @@ package nl.vanvrouwerff.iptv.ui.categories
 import nl.vanvrouwerff.iptv.ui.theme.*
 
 import nl.vanvrouwerff.iptv.data.LibrarySort
+import nl.vanvrouwerff.iptv.data.OrderedLibrary
 import nl.vanvrouwerff.iptv.data.DisplayNames
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -105,12 +106,14 @@ fun CategoriesScreen(
     val rows = if (searching) hits[section].orEmpty() else shortcuts[active] ?: state.items
     // Reset results on group/profile changes so old cards cannot be opened while sorting.
     val rowVersion = remember(rows) { Any() }
-    val displayed = if (order == LibrarySort.DEFAULT) rows else androidx.compose.runtime.key(rowVersion, order) {
-        val sorted by androidx.compose.runtime.produceState<List<Channel>>(emptyList()) {
-            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { order.order(rows) }
+    val selectedOrder = order
+    val result = if (selectedOrder == LibrarySort.DEFAULT) OrderedLibrary(rows) else androidx.compose.runtime.key(rowVersion, selectedOrder) {
+        val sorted by androidx.compose.runtime.produceState(OrderedLibrary(emptyList())) {
+            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { selectedOrder.arrange(rows) }
         }
         sorted
     }
+    val displayed = result.items
     val allowInitialFocus = remember { autoFocus }
 
     val selectedFocus = remember { FocusRequester() }
@@ -168,6 +171,10 @@ fun CategoriesScreen(
                             dialog.dismiss()
                         }.setNegativeButton("Cancel", null).show()
                 }
+                result.note?.let {
+                    Text(it, modifier = Modifier.padding(horizontal = 14.dp),
+                        style = MaterialTheme.typography.labelSmall, color = IptvPalette.TextSecondary)
+                }
                 Spacer(Modifier.height(6.dp))
                 if (searching) {
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -206,7 +213,7 @@ fun CategoriesScreen(
                 }
             }
             Spacer(Modifier.width(24.dp))
-            val browseGrid = remember(type, active, state.selected, prefs.getString(type.name, null)) { androidx.compose.foundation.lazy.grid.LazyGridState() }
+            val browseGrid = remember(type, active, state.selected, selectedOrder) { androidx.compose.foundation.lazy.grid.LazyGridState() }
             val resultGrid = remember(query, section, order) { androidx.compose.foundation.lazy.grid.LazyGridState() }
             val playable = remember(displayed) { if (section == ContentType.TV) displayed.filter { it.streamUrl != null } else emptyList() }
             if (displayed.isEmpty()) {

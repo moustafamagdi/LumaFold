@@ -152,7 +152,7 @@ class XtreamPlaylistRepository(
             Channel(
                 id = "xt-live:$streamId",
                 name = s.name,
-                addedMillis = nl.vanvrouwerff.iptv.data.addedMillis(s.added?.asScalarString()),
+                addedMillis = addedTime(s.added, s.dateAdded, s.addedAt, s.createdAt),
                 logoUrl = s.streamIcon?.takeIf { it.isNotBlank() },
                 groupTitle = groupTitle,
                 streamUrl = XtreamUrls.stream(host, "live", username, password, "$streamId.ts"),
@@ -180,7 +180,7 @@ class XtreamPlaylistRepository(
             Channel(
                 id = "xt-vod:$streamId",
                 name = s.name,
-                addedMillis = nl.vanvrouwerff.iptv.data.addedMillis(s.added?.asScalarString()),
+                addedMillis = addedTime(s.added, s.dateAdded, s.addedAt, s.createdAt),
                 logoUrl = s.streamIcon?.takeIf { it.isNotBlank() },
                 groupTitle = groupTitle,
                 streamUrl = XtreamUrls.stream(host, "movie", username, password, "$streamId.$ext"),
@@ -205,7 +205,7 @@ class XtreamPlaylistRepository(
             Channel(
                 id = "xt-series:$seriesId",
                 name = s.name,
-                addedMillis = nl.vanvrouwerff.iptv.data.addedMillis(s.added?.asScalarString()),
+                addedMillis = addedTime(s.added, s.dateAdded, s.addedAt, s.createdAt),
                 logoUrl = s.cover?.takeIf { it.isNotBlank() },
                 groupTitle = groupTitle,
                 // Episodes require a separate get_series_info call — deferred to stap 3.
@@ -217,6 +217,14 @@ class XtreamPlaylistRepository(
                 ),
             )
         }
+    }
+
+    private fun addedTime(vararg fields: JsonElement?): Long {
+        for (field in fields) {
+            val time = nl.vanvrouwerff.iptv.data.addedMillis(field?.asScalarString())
+            if (time > 0) return time
+        }
+        return 0
     }
 
     private fun JsonElement.asScalarString(): String =

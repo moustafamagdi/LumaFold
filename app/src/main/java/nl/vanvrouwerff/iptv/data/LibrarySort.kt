@@ -1,6 +1,9 @@
 package nl.vanvrouwerff.iptv.data
 
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
 
 
 private val titleYear = Regex("""(?:^|[\s(\[])(18[89]\d|19\d\d|20\d\d)(?=$|[\s)\]])""")
@@ -24,12 +27,32 @@ fun releaseKey(raw: String?, title: String): Int {
 }
 
 fun addedMillis(raw: String?): Long {
-    val n = raw?.trim()?.toLongOrNull() ?: return 0
+    val value = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return 0
+    val n = value.removeSuffix(".0").toLongOrNull()
+    if (n == null) {
+        if (value.length !in 10..40 || value[4] != '-') return 0
+        val iso = value.replace(' ', 'T')
+        return runCatching {
+            when {
+                iso.length == 10 -> LocalDate.parse(iso).atStartOfDay().toInstant(ZoneOffset.UTC)
+                iso.endsWith("Z") || iso.drop(10).any { it == '+' || it == '-' } ->
+                    OffsetDateTime.parse(iso).toInstant()
+                else -> LocalDateTime.parse(iso).toInstant(ZoneOffset.UTC)
+            }.toEpochMilli().coerceAtLeast(0)
+        }.getOrDefault(0L)
+    }
     return when (n) {
         in 100000000L..9999999999L -> n * 1000
         in 100000000000L..9999999999999L -> n
         else -> 0
     }
+}
+
+data class OrderedLibrary(val items: List<Channel>, val note: String? = null)
+
+private fun Channel.providerNumber(): Long? {
+    if (!id.startsWith("xt-vod:") && !id.startsWith("xt-live:") && !id.startsWith("xt-series:")) return null
+    return id.substringAfter(':').toLongOrNull()?.takeIf { it > 0 }
 }
 
 enum class LibrarySort(val label: String, val option: String) {
@@ -41,18 +64,45 @@ enum class LibrarySort(val label: String, val option: String) {
     NAME_ASC("A–Z", "Title · A to Z"),
     NAME_DESC("Z–A", "Title · Z to A");
 
-    fun order(rows: List<Channel>): List<Channel> {
-        if (this == DEFAULT || rows.size < 2) return rows
+    fun order(rows: List<Channel>) = arrange(rows).items
+
+    fun arrange(rows: List<Channel>): OrderedLibrary {
+        if (this == DEFAULT || rows.size < 2) return OrderedLibrary(rows)
         if (this == NAME_ASC || this == NAME_DESC) {
             val cmp = compareBy<Channel, String>(String.CASE_INSENSITIVE_ORDER) { it.name }
-            return rows.sortedWith(if (this == NAME_ASC) cmp else cmp.reversed())
+            return OrderedLibrary(rows.sortedWith(if (this == NAME_ASC) cmp else cmp.reversed()))
         }
-        val release = this == RELEASE_DESC || this == RELEASE_ASC
-        val desc = this == RELEASE_DESC || this == ADDED_DESC
-        // Stable ties retain the source order. Unknown dates always follow known dates.
-        return rows.sortedBy {
-            val date = if (release) it.releaseKey.toLong() else it.addedMillis
-            if (date <= 0) Long.MAX_VALUE else if (desc) -date else date
+        if (this == RELEASE_DESC || this == RELEASE_ASC) {
+            return OrderedLibrary(rows.sortedBy {
+                val date = it.releaseKey
+                if (date <= 0) Int.MAX_VALUE else if (this == RELEASE_DESC) -date else date
+            })
         }
+        // Parse IDs once. Never write an estimated date back to Room or Recently added.
+        val descending = this == ADDED_DESC
+        val ids = LongArray(rows.size) { rows[it].providerNumber() ?: 0 }
+        val useIds = ids.all { it > 0 }
+        val sameDate = rows.all { it.addedMillis == rows.first().addedMillis }
+        val indices = rows.indices.sortedWith { i, j ->
+            val a = rows[i].addedMillis
+            val b = rows[j].addedMillis
+            when {
+                a <= 0 && b > 0 -> 1
+                b <= 0 && a > 0 -> -1
+                a != b -> if (descending) b.compareTo(a) else a.compareTo(b)
+                useIds -> if (descending) ids[j].compareTo(ids[i]) else ids[i].compareTo(ids[j])
+                sameDate || a <= 0 -> if (descending) j.compareTo(i) else i.compareTo(j)
+                else -> 0
+            }
+        }
+        val sorted = indices.map { rows[it] }
+        val estimated = sameDate || sorted.last().addedMillis <= 0 ||
+            (useIds && (1 until sorted.size).any { sorted[it].addedMillis == sorted[it - 1].addedMillis })
+        val note = when {
+            !estimated -> null
+            useIds -> "Missing or tied dates use provider IDs (approx.)"
+            else -> "Missing or tied dates use list position (approx.)"
+        }
+        return OrderedLibrary(sorted, note)
     }
 }

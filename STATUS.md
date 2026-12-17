@@ -1,5 +1,19 @@
 # LumaFold • Android prototype • 17 December 2026
 
+## Date added sorting • Alpha 25
+
+Sort by Date added in either direction. Provider categories keep their existing order. A catalogue refresh requests numeric and text added, date_added, added_at and created_at fields. Supported M3U attributes include added, date-added and tvg-added. Timestamps without a zone use UTC. A previously saved local first-seen date can still be used if no provider date is available. Last modified is not an addition date. Missing dates sort after dated items. Numeric Xtream IDs break ties. Undated lists without numeric IDs can use position. These secondary keys are approximate and never get saved as dates.
+
+On an Android 16 x86_64 emulator, Alpha 24 kept the same four undated live channels in both directions. Installed Alpha 25 over Alpha 24 and verified automatic refresh against the [local Xtream fixture](docs/sort-fixture.cjs). Reproduced the following with both sort choices. After force-stop and relaunch, ascending Movies and descending Series persisted independently.
+
+| Synthetic case | Oldest first | Newest first |
+| --- | --- | --- |
+| No live dates | [1, 2, 3, 4](docs/screenshots/LiveAsc25.png) | [4, 3, 2, 1](docs/screenshots/LiveDesc25.png) |
+| Movies with different dates | [Oldest to newest](docs/screenshots/MovieAsc25.png) | [Newest to oldest](docs/screenshots/MovieDesc25.png) |
+| Series with identical dates | [9, 12, 101](docs/screenshots/SeriesAsc25.png) | [101, 12, 9](docs/screenshots/SeriesDesc25.png) |
+
+142 unit tests passed, one skipped. Release builds passed for all four installers. Checked signatures, model assets and corresponding native libraries against Alpha 24. No physical TV or personal provider tested.
+
 ## In-app updates • Alpha 24
 
 Subscriptions → App updates checks GitHub Latest. Manual only disables automatic checks. Ask is the default. Auto attempts installation over unmetered networks after opt-in and Android source approval. Checks run on library or subscription screen resume after six hours, never from the player or a background service. Failed checks do not block playback. Keep the screen open during installation. Android may require confirmation. The latest public release must follow v0.1.0-alpha.N with N equal to versionCode. Keep all four APK names and sign with the same key. Publish only once GitHub reports SHA-256 digests. The app rejects unrelated packages, signer mismatches, version mismatches and downgrades.
