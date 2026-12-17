@@ -22,6 +22,7 @@ class LocalScreen(private val context:Context) {
     private val pixels=IntArray(224*224)
     private val input=ByteBuffer.allocateDirect(pixels.size*12).order(ByteOrder.nativeOrder())
     private var busy=false
+    internal val inFlight: Boolean get() = busy
     private var closed=false
     private var retryAt = 0L
     private var baseRetryAt = 0L

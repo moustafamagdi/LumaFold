@@ -1,5 +1,27 @@
 # LumaFold • Android prototype • 17 December 2026
 
+## Playback controls during AI protection • Alpha 27
+
+The opaque layer now sits above video and subtitles and below the controls. For covered full-screen video, OK toggles pause and resume. Navigating away restores normal focus behavior. Dedicated play and pause keys have separate actions. When switching from touch to D-pad, Android can use the first press for focus. Previously a cover could expire when an extraction failed. The player now checks current frames during coverage, waits up to 1.5 seconds for a fresh clear result and adapts the look-ahead sampling step to decoder delays.
+
+### AI-only smoke tests
+
+Android 16 x86_64 emulator, two output modes, local HTTP range source. An independent FFmpeg scene-change check found the transitions at 22.000 and 27.000 seconds in a 45-second clip of bars interrupted by a repeated kissing still. Each run used a fresh stream ID. No manual intervals, title match, TMDB, timestamps or mocked classifier responses. The production models ran in the app. The clip and raw recordings are excluded from distribution. Test clip SHA-256 `5d657140c0029bc888b2a9eb2bd656c4959d528e4807b4101b4b4adeef3ceb89`.
+
+| Output | First masked draw while muted | Lead | Controls during cover |
+| --- | ---: | ---: | --- |
+| [Standard](docs/screenshots/PhoneFinal27-diag.png) | 20.027 s | 1.973 s | [Tap pause](docs/screenshots/PhoneFinal27Pause.png) · [Still paused](docs/screenshots/PhoneFinal27Hold.png) · [Tap resume](docs/screenshots/PhoneFinal27Resume.png) |
+| [TV mode](docs/screenshots/TvFinal27-diag.png) | 20.186 s | 1.814 s | [OK pause](docs/screenshots/TvFinal27Pause.png) · [Still paused](docs/screenshots/TvFinal27Hold.png) · [OK resume](docs/screenshots/TvFinal27Resume.png) |
+
+Both runs reported seven flagged samples with Kissing as the last label and three failed samples. Each recovered. [Standard before](docs/screenshots/PhoneFinal27-4.png), [during](docs/screenshots/PhoneFinal27-31.png) and [after](docs/screenshots/PhoneFinal27-36.png). [TV before](docs/screenshots/TvFinal27-4.png), [during](docs/screenshots/TvFinal27-31.png) and [after](docs/screenshots/TvFinal27-36.png).
+
+The uninterrupted repeats recorded [19.851 s in Standard](docs/screenshots/ContinuousPhone27-diag.png) and [19.633 s in TV mode](docs/screenshots/ContinuousTv27-diag.png), respectively 2.149 and 2.367 seconds early. Each reported seven detections, three failures and recovery. The cover remained visible a little beyond the test segment.
+
+A preliminary build exposed several frames mid-scene, and another trial under compilation load started 1.324 seconds late. The changes above address those cases. In the final four runs, checking screenshots and center-region luminance contrast in the emulator recordings showed no recurrence. This contrast check works for this particular high-contrast fixture. It cannot certify every displayed frame. Times are media positions at Android drawing callbacks, not physical display measurements. Mute was checked via player volume. There was no audio capture. The tests used synthetic touch and Android key events. They do not establish accuracy on other content, physical TVs or busy devices.
+
+151 unit tests passed, one skipped. Release builds passed. All four APKs matched Alpha 26 signing, native libraries and model assets.
+
+
 ## Softer covers and release checks • Alpha 26
 
 The [library header](docs/screenshots/Library26.png) has an Update button next to Menu. Sort directions and fallback ordering remain unchanged. GitHub Latest checks run through a unique connected WorkManager job every six hours and on overdue foreground opens. The OS can delay background work. A highlighted button works without notification permission. The former Manual only preference now uses notification-first behavior. Automatic downloads are still opt-in. Only the foreground installer handles APKs.

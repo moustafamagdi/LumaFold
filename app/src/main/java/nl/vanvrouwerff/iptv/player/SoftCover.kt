@@ -31,6 +31,8 @@ internal class SoftCover(context: Context) : View(context) {
     private var generation = 0
     private var copying = false
     private var covered = false
+    var onFirstDraw: (() -> Unit)? = null
+    private var firstDrawPending = false
     private var nextCapture = 0L
     private var transition = 0L
     private var hasColor = false
@@ -41,7 +43,7 @@ internal class SoftCover(context: Context) : View(context) {
         generation++
         covered = false
         animate().cancel()
-        visibility = GONE
+        visibility = INVISIBLE
         alpha = 1f
         nextCapture = 0
         hasColor = false
@@ -53,11 +55,12 @@ internal class SoftCover(context: Context) : View(context) {
     fun showMask(hide: Boolean, source: View?, now: Long) {
         if (hide != covered) {
             covered = hide
+            firstDrawPending = hide
             animate().cancel()
             if (!hide) {
                 generation++
                 animate().alpha(0f).setDuration(150).withEndAction {
-                    if (!covered) visibility = GONE
+                    if (!covered) visibility = INVISIBLE
                 }.start()
                 return
             }
@@ -130,6 +133,10 @@ internal class SoftCover(context: Context) : View(context) {
         field.setPixels(current, 0, 4, 0, 0, 4, 3)
         bounds.set(0, 0, width, height)
         canvas.drawBitmap(field, null, bounds, paint)
+        if (covered && firstDrawPending) {
+            firstDrawPending = false
+            onFirstDraw?.invoke()
+        }
         if (t < 1f && covered) postInvalidateOnAnimation()
     }
 }

@@ -46,11 +46,12 @@ class LookAheadTest {
         val a=LookAhead()
         a.record(9000,3000,1f)
         a.failed(100)
-        assertNull(a.target(4000,20000,30000,5099))
+        assertNull(a.target(4000,20000,30000,849))
+        assertNotNull(a.target(4000,20000,30000,850))
         assertTrue(a.blocked(6000))
         assertNotNull(a.target(6000,20000,30000,5100))
         a.failed(5200)
-        assertNull(a.target(7000,20000,30000,15199))
+        assertNull(a.target(7000,20000,30000,10199))
         a.clear()
         assertNotNull(a.target(7000,20000,30000,15200))
         assertFalse(a.blocked(7000))
@@ -63,5 +64,17 @@ class LookAheadTest {
         stats.cover(true, 4100,true)
         stats.cover(true, 6200,true)
         assertTrue(stats.report(true,true,0,1,"").contains("4.10 s"))
+    }
+    @Test fun slowDecoderKeepsSamplingAheadWithoutSkippingFiveSeconds() {
+        val a = LookAhead()
+        var previous = 0L
+        for (step in 0..20) {
+            val now = step * 1800L
+            val target = requireNotNull(a.target(now, 60000, 60000, now))
+            if (step > 0) assertTrue(target - previous in 450..2400)
+            a.record(target, now + 1800, 0f)
+            assertTrue(a.lead >= 5000)
+            previous = target
+        }
     }
 }

@@ -20,7 +20,10 @@ class Family(val a:Activity):Player.Listener{
  val actions=t("Skip|Mute|Hide|Hide + mute|Warn","تخطي|كتم|إخفاء|إخفاء وكتم|تحذير").split("|")
  val cats=t("Nudity|Sex|Intimacy|Dialogue|Violence|Gore|Disturbing|Sexual violence|Profanity|Drugs|Alcohol|Smoking|Horror|Other","عري|جنس|حميمية|حوار|عنف|دماء|مزعج|عنف جنسي|ألفاظ|مخدرات|كحول|تدخين|رعب|أخرى").split("|")
  private val cover = SoftCover(a)
+ val privacyLayer: View get() = cover
  private val latch = CoverLatch()
+ private val clearance = VisualClearance()
+ val isMasked: Boolean get() = latch.hidden
  private lateinit var badgeStyle:(Boolean)->Unit
  var badgeSelected=false
     private set
@@ -51,7 +54,9 @@ class Family(val a:Activity):Player.Listener{
  }
  }
  init{
- a.addContentView(cover,FrameLayout.LayoutParams(-1,-1))
+ cover.onFirstDraw = {
+    p?.let { q -> scans.drawn(q.currentPosition, q.volume == 0f) }
+ }
  a.addContentView(bar,FrameLayout.LayoutParams(-1,7,Gravity.BOTTOM))
  a.addContentView(button,FrameLayout.LayoutParams(-2,-2,Gravity.TOP or Gravity.END).apply{topMargin=a.px(10);marginEnd=a.px(14)})
  }
@@ -93,6 +98,7 @@ class Family(val a:Activity):Player.Listener{
  private var hold=0L
  private var cueUntil=0L
  private var nextSample=0L
+ private var nextAhead=0L
  private var generation=0L
  private var rating=""
  private var ratingJob:Job?=null
@@ -100,6 +106,8 @@ class Family(val a:Activity):Player.Listener{
  private var autoLookup:()->Unit={}
  private fun resetSamples(){
     latch.clear()
+    clearance.reset()
+    nextAhead=0
     ahead.clear();lastAhead=0;status="";generation++;hold=0;cueUntil=0;nextSample=0
  }
  override fun onCues(cueGroup:CueGroup){
@@ -108,13 +116,13 @@ class Family(val a:Activity):Player.Listener{
     tick()
  }
  private fun sample(q:ExoPlayer,now:Long){
-    if(!vod || !enabled || now<nextSample || !q.isPlaying || q.isCurrentMediaItemLive)return
-    nextSample=now+650
+    if(!vod || !enabled || !q.isPlaying || q.isCurrentMediaItemLive)return
     val current=generation
     val pos=q.currentPosition
-    val target = if (prefs.getBoolean("ahead",true) && source.isNotBlank() && q.isCurrentMediaItemSeekable)
+    val target = if (now>=nextAhead && reader?.inFlight!=true && prefs.getBoolean("ahead",true) && source.isNotBlank() && q.isCurrentMediaItemSeekable)
         ahead.target(pos, q.bufferedPosition, q.duration, now) else null
     if (target != null) {
+        nextAhead=now+650
         val scanner=reader ?: LocalScreen(a.applicationContext).also { reader=it }
         scanner.ahead(source,target) { score ->
             if (current == generation && enabled && p === q) {
@@ -135,14 +143,20 @@ class Family(val a:Activity):Player.Listener{
             }
         }
     }
+    if (now < nextSample) return
+    nextSample=now+650
     if (lastAhead != 0L && lastAhead <= pos) status="Scanning"
-    if (ahead.alreadyScanned(pos)) return
+    // The earlier sample may have been the last one before an extraction outage.
+    // While hidden, inspect the underlying surface even if this position was predicted.
+    if (!latch.hidden && ahead.alreadyScanned(pos)) return
     val screen=visual ?: LocalScreen(a.applicationContext).also { visual=it }
     screen.sample(video()){ score, reason ->
         if(current==generation && enabled){
             if(lastAhead<=q.currentPosition+500)status=if(score==null)"Retrying capture" else "Scanning"
             if(score==null) scans.unavailable(reason)
-            hold=visualHold(score?.let { decision(it, false) },q.currentPosition,hold)
+            val result = score?.let { decision(it, false) }
+            if (result != null) clearance.sampled(pos, result > 0f)
+            hold=visualHold(result,q.currentPosition,hold)
             if (hold > q.currentPosition) tick()
         }
     }
@@ -255,7 +269,7 @@ class Family(val a:Activity):Player.Listener{
  val e=if(enabled)evaluate(if(q.isCurrentMediaItemLive)rows else timeline,pos,q.duration,offset,pad,q.isCurrentMediaItemSeekable && !q.isCurrentMediaItemLive,lead) else Effect()
  sample(q,now)
  val predicted=enabled && ahead.blocked(pos)
- val block=enabled && (pos<hold || predicted)
+ val block=enabled && clearance.protect(pos, pos<hold || predicted)
  val speech=enabled && pos<cueUntil
  val jump=e.seek>pos && last!=e.seek
  if(jump){seeking=true;revealAt=0}

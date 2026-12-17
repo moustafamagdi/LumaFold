@@ -18,10 +18,18 @@ internal class ScanStats {
     private var last: Float? = null
     private var covering = false
     private var lastCoverMs: Long? = null
+    private var drawnMs: Long? = null
+
+    fun drawn(position: Long, muted: Boolean) {
+        if (covering && muted && drawnMs == null) drawnMs = position
+    }
 
     fun cover(predicted: Boolean, position: Long, hiddenAndMuted: Boolean) {
         val active = predicted && hiddenAndMuted
-        if (active && !covering) lastCoverMs = position
+        if (active && !covering) {
+            lastCoverMs = position
+            drawnMs = null
+        }
         covering = active
     }
 
@@ -75,6 +83,7 @@ internal class ScanStats {
             if (aheadError) appendLine("Look-ahead failed earlier in this session")
             if (lastTiny >= 0) appendLine("Last TinyCLIP result  ${(now - lastTiny) / 1000}s ago")
             lastCoverMs?.let { appendLine("Last early cover + mute at " + String.format(Locale.US, "%.2f s", it / 1000.0)) }
+            drawnMs?.let { appendLine("First draw while muted at " + String.format(Locale.US, "%.3f s", it / 1000.0)) }
             if (path.isNotBlank()) appendLine("Last scan status  $path")
             appendLine("Flagged samples  $flags" + (lastFlag?.let { "    •    Last  $it" } ?: ""))
             appendLine()

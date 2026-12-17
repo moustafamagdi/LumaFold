@@ -52,6 +52,8 @@ Checks are always on. Downloads require confirmation by default. To opt into aut
 
 > **Partial coverage only.** A scene can be missed or appear before protection starts. “No timestamps” means no timed data was found. “Scan unavailable” means visual detection is unavailable. Neither indicates that a title is safe.
 
+While the picture is covered, tap to show **Pause** and **Play**. With a remote, press **OK** from the covered video with controls hidden, then **OK** again to resume. You can also use the dedicated media keys.
+
 ## Before you test
 
 These alpha builds use a test signing certificate. Use a trusted test source and HTTPS where possible. Stream URLs may contain credentials and remain in local caches. Saved subscriptions share library history. Visual inference runs on the device. Online content checks may send public title identifiers to data providers.

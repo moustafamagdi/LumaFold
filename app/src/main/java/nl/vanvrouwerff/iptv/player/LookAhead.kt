@@ -16,15 +16,17 @@ internal class LookAhead {
         val end = minOf(buffered, duration) - 100
         if (end - position < 1500) return null
         val desired = minOf(position + HORIZON, end)
-        // Follow buffer growth gradually instead of jumping over the intervening scene.
+        // Keep pace with slower decoders. A fixed 1.1 s step used to lose lead
+        // every cycle and then jump across several seconds of unscanned video.
         if (lastTarget > position && desired < lastTarget + 450) return null
-        return if (lastTarget > position + PRE_ROLL)
-            minOf(desired, lastTarget + 1100) else desired
+        if (lastTarget <= position) return desired
+        val step = ((desired - lastTarget) * 3 / 4).coerceIn(1100L, 2400L)
+        return minOf(desired, lastTarget + step)
     }
 
     fun failed(now: Long) {
         // A temporary extractor failure must not erase queued blocks or stop scanning forever.
-        retryAt = now + (5000L shl failures)
+        retryAt = now + (if (failures == 0) 750L else 2500L shl failures)
         failures = minOf(4, failures + 1)
     }
 

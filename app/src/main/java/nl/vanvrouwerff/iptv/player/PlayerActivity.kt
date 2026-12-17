@@ -233,6 +233,7 @@ class PlayerActivity : ComponentActivity() {
                 androidx.compose.foundation.layout.Box(modifier = androidx.compose.ui.Modifier.fillMaxSize()) {
                     PlayerScreen(
                         playerProvider = { player },
+                        privacyLayer = family.privacyLayer,
                         aspectMode = aspectMode,
                         banner = bannerChannel?.let {
                             BannerInfo(
@@ -1142,12 +1143,39 @@ class PlayerActivity : ComponentActivity() {
 
     // Compose and the native Family badge are separate focus trees. Route the
     // hand-off before Compose consumes the direction or moves focus to Back.
+    private var maskOkShortcut = false
+
+    override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
+        if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN) maskOkShortcut = false
+        return super.dispatchTouchEvent(event)
+    }
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (player != null && errorOverlay == null && nextEpisodeInfo == null &&
             !channelListVisible && !tracksOverlayVisible && numericInput.isEmpty() &&
             IptvApp.get().reminders.due.value == null) {
             val key = event.keyCode
             val pressed = event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0
+            val ok = key == KeyEvent.KEYCODE_DPAD_CENTER || key == KeyEvent.KEYCODE_ENTER ||
+                key == KeyEvent.KEYCODE_NUMPAD_ENTER || key == KeyEvent.KEYCODE_BUTTON_A
+            if (!ok || !family.isMasked) maskOkShortcut = false
+            // Avoid sending the matching key-up to a newly focused Compose control.
+            if (ok && family.isMasked && !family.badgeSelected && (!controlsVisible || maskOkShortcut)) {
+                if (pressed) {
+                    togglePlayPause()
+                    showControls()
+                    maskOkShortcut = true
+                }
+                return true
+            }
+            if (key == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE || key == KeyEvent.KEYCODE_MEDIA_PLAY ||
+                key == KeyEvent.KEYCODE_MEDIA_PAUSE) {
+                if (pressed) {
+                    handleMediaKey(key)
+                    if (channels.getOrNull(currentIndex)?.type != ContentType.TV) showControls()
+                }
+                return true
+            }
             if (key == KeyEvent.KEYCODE_MENU) {
                 if (pressed) openFamilyMenu()
                 return true
@@ -1307,7 +1335,7 @@ class PlayerActivity : ComponentActivity() {
             KeyEvent.KEYCODE_MEDIA_PLAY,
             KeyEvent.KEYCODE_MEDIA_PAUSE,
             KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
-                togglePlayPause()
+                if (event?.repeatCount == 0) handleMediaKey(keyCode)
                 if (!isLive) showControls()
                 true
             }
@@ -1383,6 +1411,7 @@ class PlayerActivity : ComponentActivity() {
     }
 
     private fun hideControls() {
+        maskOkShortcut = false
         family.releaseBadge()
         controlsVisible = false
         controlsHideJob?.cancel()
@@ -1396,6 +1425,14 @@ class PlayerActivity : ComponentActivity() {
             delay(CONTROLS_TIMEOUT_MS)
             while (player?.isPlaying == false || family.badgeSelected) delay(CONTROLS_TIMEOUT_MS)
             hideControls()
+        }
+    }
+
+    private fun handleMediaKey(keyCode: Int) {
+        when (keyCode) {
+            KeyEvent.KEYCODE_MEDIA_PLAY -> player?.play()
+            KeyEvent.KEYCODE_MEDIA_PAUSE -> player?.pause()
+            else -> togglePlayPause()
         }
     }
 

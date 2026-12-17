@@ -4,6 +4,22 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ScanStatsTest {
+    @Test fun firstDrawRequiresPredictionAndMute() {
+        val stats = ScanStats()
+        fun report() = stats.report(true, true, 0, 1, "")
+        stats.drawn(1000, true)
+        assertFalse(report().contains("First draw"))
+        stats.cover(true, 19000, true)
+        stats.drawn(19005, false)
+        assertFalse(report().contains("First draw"))
+        stats.drawn(19024, true)
+        stats.drawn(19050, true)
+        assertTrue(report().contains("19.024 s"))
+        stats.cover(false, 21000, false)
+        stats.cover(true, 30000, true)
+        assertFalse(report().contains("First draw"))
+    }
+
     private fun frame(value: Float) = FrameScores(0f, null, floatArrayOf(0f,0f,value,0f,0f,0f))
 
     @Test fun reportedThresholdMatchesPolicy() {

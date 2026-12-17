@@ -79,6 +79,7 @@ import nl.vanvrouwerff.iptv.ui.theme.IptvPalette
 @Composable
 fun PlayerScreen(
     playerProvider: () -> ExoPlayer?,
+    privacyLayer: android.view.View,
     aspectMode: AspectMode,
     banner: BannerInfo?,
     numericInput: String,
@@ -213,6 +214,17 @@ fun PlayerScreen(
                 }
             },
             update = { view -> view.setCues(displayedCues) },
+            modifier = Modifier.fillMaxSize(),
+        )
+
+        // Cover the video and cues, but keep controls and gesture targets above the mask.
+        AndroidView(
+            factory = { ctx ->
+                android.widget.FrameLayout(ctx).apply {
+                    addView(privacyLayer, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                }
+            },
+            onRelease = { it.removeView(privacyLayer) },
             modifier = Modifier.fillMaxSize(),
         )
 
