@@ -50,7 +50,16 @@ class Entry: androidx.activity.ComponentActivity(){
     fun heading(textValue:String,size:Float=16f){
         box.addView(TextView(this).apply{text=textValue;textSize=size;setTextColor(if(size>18)-1 else 0xff70e6d0.toInt());setPadding(px(4),px(6),0,px(9))})
     }
-    heading("Subscriptions",24f)
+    if(current!=null) heading("Subscriptions",24f)
+    else box.addView(LinearLayout(this).apply {
+        gravity=android.view.Gravity.CENTER_VERTICAL
+        addView(TextView(this@Entry).apply {
+            text="Subscriptions";textSize=24f;setTextColor(-1)
+        },LinearLayout.LayoutParams(0,-2,1f))
+        addView(Button(this@Entry).apply {
+            text="Update";styleAction(false);setOnClickListener{updates.settings()}
+        })
+    })
     if(current==null)heading("Connect your provider to start watching.")
     if(current!=null){
         heading("Last used   •   "+accounts.label(current))
@@ -74,7 +83,6 @@ class Entry: androidx.activity.ComponentActivity(){
                 }.show()
         }
     }
-    row("App updates"){updates.settings()}
     row("More tools"){
         AlertDialog.Builder(this).setTitle("Tools").setItems(arrayOf("Local M3U playlist","Open video","HTTPS stream","Family report","Scene lab")){_,i->
             when(i){

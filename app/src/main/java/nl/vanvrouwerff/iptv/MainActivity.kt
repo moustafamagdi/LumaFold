@@ -53,6 +53,12 @@ import nl.vanvrouwerff.iptv.ui.wizard.WelcomeScreen
 class MainActivity : ComponentActivity() {
 
     private val updates by lazy { AppUpdates(this) }
+    fun showUpdates() = updates.settings()
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.action == ReleaseWorker.OPEN_UPDATE) setIntent(intent)
+    }
 
     override fun onResume() {
         super.onResume()

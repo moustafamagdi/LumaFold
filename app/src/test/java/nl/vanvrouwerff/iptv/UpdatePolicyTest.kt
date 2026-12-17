@@ -35,9 +35,18 @@ class UpdatePolicyTest {
     }
 
     @Test fun throttleAndClockRollback() {
+        assertFalse(UpdatePolicy.due(21600099, 100))
         assertTrue(UpdatePolicy.due(100, 0))
         assertTrue(UpdatePolicy.due(100, 101))
         assertFalse(UpdatePolicy.due(101, 100))
         assertTrue(UpdatePolicy.due(21600100, 100))
+    }
+
+    @Test fun alertOnlyForNewerUnseenVersions() {
+        assertFalse(UpdatePolicy.unseen(26, 26, 0))
+        assertFalse(UpdatePolicy.unseen(25, 26, 0))
+        assertTrue(UpdatePolicy.unseen(27, 26, 0))
+        assertFalse(UpdatePolicy.unseen(27, 26, 27))
+        assertTrue(UpdatePolicy.unseen(28, 26, 27))
     }
 }

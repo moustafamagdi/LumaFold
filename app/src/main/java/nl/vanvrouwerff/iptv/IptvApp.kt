@@ -97,6 +97,7 @@ class IptvApp : Application(), ImageLoaderFactory {
                 }
         }
         EpgRefreshWorker.schedule(this)
+        ReleaseWorker.schedule(this)
         reminders.start()
     }
 

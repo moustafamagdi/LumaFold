@@ -20,5 +20,7 @@ internal object UpdatePolicy {
         require(sameApp && sameSigner && code == expected.toLong() && code > installed)
     }
 
-    fun due(now: Long, last: Long) = last <= 0 || now < last || now - last >= 6 * 3600_000L
+    const val INTERVAL_HOURS = 6L
+    fun due(now: Long, last: Long) = last <= 0 || now < last || now - last >= INTERVAL_HOURS * 3600_000L
+    fun unseen(code: Int, current: Int, seen: Int) = code > current && code > seen
 }

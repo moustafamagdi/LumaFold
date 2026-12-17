@@ -19,7 +19,8 @@ class Family(val a:Activity):Player.Listener{
  fun t(en:String,arabic:String)=if(ar)arabic else en
  val actions=t("Skip|Mute|Hide|Hide + mute|Warn","تخطي|كتم|إخفاء|إخفاء وكتم|تحذير").split("|")
  val cats=t("Nudity|Sex|Intimacy|Dialogue|Violence|Gore|Disturbing|Sexual violence|Profanity|Drugs|Alcohol|Smoking|Horror|Other","عري|جنس|حميمية|حوار|عنف|دماء|مزعج|عنف جنسي|ألفاظ|مخدرات|كحول|تدخين|رعب|أخرى").split("|")
- val cover=View(a).apply{setBackgroundColor(0xff000000.toInt());visibility=8}
+ private val cover = SoftCover(a)
+ private val latch = CoverLatch()
  private lateinit var badgeStyle:(Boolean)->Unit
  var badgeSelected=false
     private set
@@ -98,6 +99,7 @@ class Family(val a:Activity):Player.Listener{
  private var lookup:Job?=null
  private var autoLookup:()->Unit={}
  private fun resetSamples(){
+    latch.clear()
     ahead.clear();lastAhead=0;status="";generation++;hold=0;cueUntil=0;nextSample=0
  }
  override fun onCues(cueGroup:CueGroup){
@@ -229,7 +231,7 @@ class Family(val a:Activity):Player.Listener{
  prefs.edit().putString(key,JSONArray(rows.map{listOf(it.start,it.end,it.action,it.category,it.severity,it.duration)}).toString()).apply()
  rebuild();last=-1;tick()
  }
- fun restore(){volume?.let{p?.volume=it};volume=null;cover.visibility=8}
+ fun restore(){volume?.let{p?.volume=it};volume=null;latch.clear();cover.reset()}
  override fun onEvents(player:Player,events:Player.Events){tick();bar.invalidate()}
  override fun onPositionDiscontinuity(oldPosition:Player.PositionInfo,newPosition:Player.PositionInfo,reason:Int){
  resetSamples()
@@ -248,7 +250,9 @@ class Family(val a:Activity):Player.Listener{
     else if(revealAt==0L)revealAt=now+250
     else if(now>=revealAt)seeking=false
  }
- val e=if(enabled)evaluate(if(q.isCurrentMediaItemLive)rows else timeline,pos,q.duration,offset,pad,q.isCurrentMediaItemSeekable && !q.isCurrentMediaItemLive) else Effect()
+ // Allow two controller ticks for the opaque layer to reach the display.
+ val lead = (180 * q.playbackParameters.speed).toLong().coerceIn(90, 450)
+ val e=if(enabled)evaluate(if(q.isCurrentMediaItemLive)rows else timeline,pos,q.duration,offset,pad,q.isCurrentMediaItemSeekable && !q.isCurrentMediaItemLive,lead) else Effect()
  sample(q,now)
  val predicted=enabled && ahead.blocked(pos)
  val block=enabled && (pos<hold || predicted)
@@ -258,8 +262,12 @@ class Family(val a:Activity):Player.Listener{
  val hit=e.mute||e.cover||e.seek>pos
  if(hit&&!active)count++
  active=hit
- cover.visibility=if(block||seeking||e.cover||e.seek>pos)0 else 8
- if(block||speech||seeking||e.mute||e.seek>pos){if(volume==null)volume=q.volume;if(q.volume!=0f)q.volume=0f}
+ val hide = block || seeking || e.cover || e.seek > pos
+ val silence = block || seeking || e.mute || e.seek > pos
+ if(!enabled || q.playbackState==Player.STATE_ENDED || q.playbackState==Player.STATE_IDLE) latch.clear()
+ else latch.update(pos, hide, silence)
+ cover.showMask(latch.hidden, if (latch.hidden) video() else null, now)
+ if(silence||speech||latch.muted){if(volume==null)volume=q.volume;if(q.volume!=0f)q.volume=0f}
  else{volume?.let{q.volume=it};volume=null}
  scans.cover(predicted,pos,cover.visibility==View.VISIBLE && q.volume==0f)
  if(e.warning.isNotEmpty() && e.warning!=lastNotice && enabled)reveal()

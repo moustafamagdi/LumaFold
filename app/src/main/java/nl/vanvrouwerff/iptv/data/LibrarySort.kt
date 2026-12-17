@@ -48,8 +48,6 @@ fun addedMillis(raw: String?): Long {
     }
 }
 
-data class OrderedLibrary(val items: List<Channel>, val note: String? = null)
-
 private fun Channel.providerNumber(): Long? {
     if (!id.startsWith("xt-vod:") && !id.startsWith("xt-live:") && !id.startsWith("xt-series:")) return null
     return id.substringAfter(':').toLongOrNull()?.takeIf { it > 0 }
@@ -64,19 +62,17 @@ enum class LibrarySort(val label: String, val option: String) {
     NAME_ASC("A–Z", "Title · A to Z"),
     NAME_DESC("Z–A", "Title · Z to A");
 
-    fun order(rows: List<Channel>) = arrange(rows).items
-
-    fun arrange(rows: List<Channel>): OrderedLibrary {
-        if (this == DEFAULT || rows.size < 2) return OrderedLibrary(rows)
+    fun order(rows: List<Channel>): List<Channel> {
+        if (this == DEFAULT || rows.size < 2) return rows
         if (this == NAME_ASC || this == NAME_DESC) {
             val cmp = compareBy<Channel, String>(String.CASE_INSENSITIVE_ORDER) { it.name }
-            return OrderedLibrary(rows.sortedWith(if (this == NAME_ASC) cmp else cmp.reversed()))
+            return rows.sortedWith(if (this == NAME_ASC) cmp else cmp.reversed())
         }
         if (this == RELEASE_DESC || this == RELEASE_ASC) {
-            return OrderedLibrary(rows.sortedBy {
+            return rows.sortedBy {
                 val date = it.releaseKey
                 if (date <= 0) Int.MAX_VALUE else if (this == RELEASE_DESC) -date else date
-            })
+            }
         }
         // Parse IDs once. Never write an estimated date back to Room or Recently added.
         val descending = this == ADDED_DESC
@@ -95,14 +91,6 @@ enum class LibrarySort(val label: String, val option: String) {
                 else -> 0
             }
         }
-        val sorted = indices.map { rows[it] }
-        val estimated = sameDate || sorted.last().addedMillis <= 0 ||
-            (useIds && (1 until sorted.size).any { sorted[it].addedMillis == sorted[it - 1].addedMillis })
-        val note = when {
-            !estimated -> null
-            useIds -> "Missing or tied dates use provider IDs (approx.)"
-            else -> "Missing or tied dates use list position (approx.)"
-        }
-        return OrderedLibrary(sorted, note)
+        return indices.map { rows[it] }
     }
 }

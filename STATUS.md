@@ -1,5 +1,17 @@
 # LumaFold • Android prototype • 17 December 2026
 
+## Softer covers and release checks • Alpha 26
+
+The [library header](docs/screenshots/Library26.png) has an Update button next to Menu. Sort directions and fallback ordering remain unchanged. GitHub Latest checks run through a unique connected WorkManager job every six hours and on overdue foreground opens. The OS can delay background work. A highlighted button works without notification permission. The former Manual only preference now uses notification-first behavior. Automatic downloads are still opt-in. Only the foreground installer handles APKs.
+
+An isolated Android 16 test build used versionCode 24 and a 20-second initial delay against the public Alpha 25 release. With the app backgrounded, WorkManager logged SUCCESS, the notification appeared, and tapping it opened the correct update review. The six-hour cadence was tested with simulated clock values. No six-hour soak or physical TV test.
+
+The opaque cover uses a tiny video capture, overlapping region averages and interpolation. No captured image is displayed directly. An unreadable surface keeps the cover opaque. Release waits for 350 ms of clear media time and fades out over 150 ms. Known visual intervals have a 180 ms lead at normal speed to allow for controller ticks. Muting alone does not hide the picture.
+
+Verified the packaged Scene lab on the emulator. TV output [before](docs/screenshots/BeforeCover26.png), [during](docs/screenshots/TVCover26.png) and [after](docs/screenshots/Clear26.png) the timed cover. In Standard mode the [last visible sample](docs/screenshots/Boundary26.png) showed 13.867 seconds and the [next sample](docs/screenshots/Masked26.png) was covered. [Later sample](docs/screenshots/Standard26.png) stayed covered. Sampling cannot rule out a single exposed frame. AI detection can still miss or be late.
+
+147 unit tests passed and one was skipped. Four release APKs passed asset, native library and signature checks against Alpha 25.
+
 ## Date added sorting • Alpha 25
 
 Sort by Date added in either direction. Provider categories keep their existing order. A catalogue refresh requests numeric and text added, date_added, added_at and created_at fields. Supported M3U attributes include added, date-added and tvg-added. Timestamps without a zone use UTC. A previously saved local first-seen date can still be used if no provider date is available. Last modified is not an addition date. Missing dates sort after dated items. Numeric Xtream IDs break ties. Undated lists without numeric IDs can use position. These secondary keys are approximate and never get saved as dates.

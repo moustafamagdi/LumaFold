@@ -29,7 +29,6 @@ class LibrarySortTest {
                 val input = listOf(older, newer)
                 assertEquals(input.reversed(), LibrarySort.ADDED_DESC.order(input))
                 assertEquals(input, LibrarySort.ADDED_ASC.order(input))
-                assertNotNull(LibrarySort.ADDED_ASC.arrange(input).note)
                 assertSame(input, LibrarySort.DEFAULT.order(input))
             }
         }
@@ -41,13 +40,11 @@ class LibrarySortTest {
         val items = listOf(unknown, newer, older)
         assertEquals(listOf(newer, older, unknown), LibrarySort.ADDED_DESC.order(items))
         assertEquals(listOf(older, newer, unknown), LibrarySort.ADDED_ASC.order(items))
-        assertNull(LibrarySort.ADDED_ASC.arrange(listOf(newer, older)).note)
     }
     @Test fun undatedPlaylistUsesPosition() {
         val items = rows.map { it.copy(addedMillis = 0) }
         assertEquals(items.reversed(), LibrarySort.ADDED_DESC.order(items))
         assertEquals(items, LibrarySort.ADDED_ASC.order(items))
-        assertNotNull(LibrarySort.ADDED_DESC.arrange(items).note)
     }
     @Test fun dateFormats() {
         for (value in listOf("2023-11-14 22:13:20", "2023-11-14T22:13:20Z",

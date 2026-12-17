@@ -2,7 +2,6 @@ package nl.vanvrouwerff.iptv.ui.categories
 import nl.vanvrouwerff.iptv.ui.theme.*
 
 import nl.vanvrouwerff.iptv.data.LibrarySort
-import nl.vanvrouwerff.iptv.data.OrderedLibrary
 import nl.vanvrouwerff.iptv.data.DisplayNames
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -107,13 +106,12 @@ fun CategoriesScreen(
     // Reset results on group/profile changes so old cards cannot be opened while sorting.
     val rowVersion = remember(rows) { Any() }
     val selectedOrder = order
-    val result = if (selectedOrder == LibrarySort.DEFAULT) OrderedLibrary(rows) else androidx.compose.runtime.key(rowVersion, selectedOrder) {
-        val sorted by androidx.compose.runtime.produceState(OrderedLibrary(emptyList())) {
-            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { selectedOrder.arrange(rows) }
+    val displayed = if (selectedOrder == LibrarySort.DEFAULT) rows else androidx.compose.runtime.key(rowVersion, selectedOrder) {
+        val sorted by androidx.compose.runtime.produceState<List<Channel>>(emptyList()) {
+            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { selectedOrder.order(rows) }
         }
         sorted
     }
-    val displayed = result.items
     val allowInitialFocus = remember { autoFocus }
 
     val selectedFocus = remember { FocusRequester() }
@@ -170,10 +168,6 @@ fun CategoriesScreen(
                             prefs.edit().putString(section.name, order.name).apply()
                             dialog.dismiss()
                         }.setNegativeButton("Cancel", null).show()
-                }
-                result.note?.let {
-                    Text(it, modifier = Modifier.padding(horizontal = 14.dp),
-                        style = MaterialTheme.typography.labelSmall, color = IptvPalette.TextSecondary)
                 }
                 Spacer(Modifier.height(6.dp))
                 if (searching) {

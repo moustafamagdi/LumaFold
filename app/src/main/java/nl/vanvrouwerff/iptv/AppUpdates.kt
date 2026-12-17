@@ -28,14 +28,23 @@ import java.util.concurrent.atomic.AtomicBoolean
 private const val PROJECT = "moustafamagdi/LumaFold"
 private const val AUTO = "auto"
 private const val ASK = "ask"
-private const val OFF = "manual"
 private val busy = AtomicBoolean()
 private val client by lazy {
     OkHttpClient.Builder().followSslRedirects(false)
         .connectTimeout(10, TimeUnit.SECONDS).readTimeout(30, TimeUnit.SECONDS)
         .callTimeout(6, TimeUnit.MINUTES).build()
 }
-private data class Update(val code: Int, val name: String, val bytes: Long, val digest: String)
+internal data class Update(val code: Int, val name: String, val bytes: Long, val digest: String)
+
+@Synchronized
+internal fun fetchRelease(context: Context): Update? {
+    val release = latest()
+    val code = release?.code ?: 0
+    context.getSharedPreferences("updates", 0).edit()
+        .putLong("last", System.currentTimeMillis()).putInt("available", code).apply()
+    ReleaseWorker.record(context, code)
+    return release
+}
 
 private fun latest(): Update? {
     val request = Request.Builder().url("https://api.github.com/repos/$PROJECT/releases/latest").build()
@@ -134,7 +143,7 @@ class UpdateResult : BroadcastReceiver() {
             val id = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
             runCatching { context.packageManager.packageInstaller.abandonSession(id) }
         }
-        Toast.makeText(context, "Update not installed. Try again in Subscriptions → App updates.", Toast.LENGTH_LONG).show()
+        Toast.makeText(context, "Update not installed. Select Update to try again.", Toast.LENGTH_LONG).show()
     }
 }
 
@@ -142,7 +151,7 @@ class AppUpdates(private val screen: ComponentActivity) {
     private val prefs = screen.getSharedPreferences("updates", 0)
     private var awaitingPermission = false
     private var explicitDownload = false
-    private val mode get() = prefs.getString("mode", ASK)
+    private val mode get() = if (prefs.getString("mode", ASK) == AUTO) AUTO else ASK
     private fun visible() = screen.lifecycle.currentState == Lifecycle.State.RESUMED
     private fun message(text: String) = Toast.makeText(screen, text, Toast.LENGTH_LONG).show()
 
@@ -150,18 +159,30 @@ class AppUpdates(private val screen: ComponentActivity) {
         UpdateResult.host = WeakReference(screen)
         val retry = awaitingPermission
         awaitingPermission = false
-        if (retry) {
+        val pending = UpdatePolicy.unseen(prefs.getInt("available", 0), BuildConfig.VERSION_CODE, prefs.getInt("seen", 0))
+        if (screen.intent.action == ReleaseWorker.OPEN_UPDATE) {
+            screen.intent.action = null
+            checkNow(true, review = true)
+        } else if (retry) {
             if (screen.packageManager.canRequestPackageInstalls()) checkNow(true, explicitDownload)
             else message("Install permission was not granted.")
-        } else if (mode != OFF && UpdatePolicy.due(System.currentTimeMillis(), prefs.getLong("last", 0))) {
+        } else if (Build.VERSION.SDK_INT >= 33 && screen.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+            != PackageManager.PERMISSION_GRANTED && !prefs.getBoolean("asked", false)) {
+            prefs.edit().putBoolean("asked", true).apply()
+            screen.requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 2601)
+        } else if (pending || UpdatePolicy.due(System.currentTimeMillis(), prefs.getLong("last", 0))) {
             checkNow(false)
         }
     }
 
-    fun settings() {
-        val modes = listOf(ASK, AUTO, OFF)
-        val names = arrayOf("Ask before downloading", "Auto-update on unmetered networks", "Manual only")
-        AlertDialog.Builder(screen).setTitle("App updates  ·  ${BuildConfig.VERSION_NAME}")
+    fun settings(optionsOnly: Boolean = false) {
+        if (!optionsOnly && ReleaseWorker.available.value) {
+            checkNow(true, review = true)
+            return
+        }
+        val modes = listOf(ASK, AUTO)
+        val names = arrayOf("Notify me before downloading", "Auto-update on unmetered networks")
+        AlertDialog.Builder(screen).setTitle("Update  ·  ${BuildConfig.VERSION_NAME}")
             .setSingleChoiceItems(names, modes.indexOf(mode)) { dialog, index ->
                 prefs.edit().putString("mode", modes[index]).apply()
                 dialog.dismiss()
@@ -189,7 +210,7 @@ class AppUpdates(private val screen: ComponentActivity) {
             }.setNegativeButton("Later", null).show()
     }
 
-    private fun checkNow(manual: Boolean, approved: Boolean = false) {
+    private fun checkNow(manual: Boolean, approved: Boolean = false, review: Boolean = false) {
         if (!busy.compareAndSet(false, true)) {
             if (manual) message("Update check or download already running")
             return
@@ -197,14 +218,14 @@ class AppUpdates(private val screen: ComponentActivity) {
         if (manual) message("Checking GitHub for updates…")
         screen.lifecycleScope.launch {
             try {
-                val update = withContext(Dispatchers.IO) { latest() }
-                if (!visible() || (!manual && mode == OFF)) return@launch
-                prefs.edit().putLong("last", System.currentTimeMillis()).apply()
+                val update = withContext(Dispatchers.IO) { fetchRelease(screen.applicationContext) }
+                if (!visible()) return@launch
                 if (update == null) {
                     if (manual) message("LumaFold is up to date")
                     return@launch
                 }
-                val auto = mode == AUTO && !screen.getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered
+                prefs.edit().putInt("seen", update.code).apply()
+                val auto = !review && mode == AUTO && !screen.getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered
                 if (auto || approved) {
                     if (screen.packageManager.canRequestPackageInstalls()) applyUpdate(update, auto)
                     else permission()
@@ -214,7 +235,8 @@ class AppUpdates(private val screen: ComponentActivity) {
                         .setPositiveButton("Update") { _, _ ->
                             if (screen.packageManager.canRequestPackageInstalls()) checkNow(true, true)
                             else permission(true)
-                        }.setNegativeButton("Later", null).show()
+                        }.setNeutralButton("Options") { _, _ -> settings(true) }
+                        .setNegativeButton("Later", null).show()
                 }
             } catch (e: CancellationException) { throw e }
             catch (_: Exception) {

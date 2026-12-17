@@ -1219,7 +1219,7 @@ private fun TopBar(
             }
             if(width>=680 && onOpenGuide!=null)TabPill(stringResource(R.string.guide_open),false,onOpenGuide)
         }
-        if(width>=1240){
+        if(width>=1410){
             SourceStatusPill(refreshing,lastRefreshAtMs,error,onRefresh)
         }
         SearchChip(onOpenSearch)
@@ -1228,7 +1228,11 @@ private fun TopBar(
             ProfileChip(activeProfileName.replace("Hoofdprofiel","Main profile"),activeProfileColorArgb,activeProfileEmoji,onOpenProfiles)
             Spacer(Modifier.width(8.dp))
         }
-        TabPill(if(refreshing)"Updating…" else if(error!=null)"Menu !" else "Menu",false,menu)
+        val available by nl.vanvrouwerff.iptv.ReleaseWorker.available.collectAsState()
+        TabPill(if (available) "Update •" else "Update", available, {
+            (activity as? nl.vanvrouwerff.iptv.MainActivity)?.showUpdates()
+        })
+        TabPill(if(error!=null)"Menu !" else "Menu",false,menu)
     }
 }
 

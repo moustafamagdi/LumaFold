@@ -36,9 +36,9 @@ All four builds include the same detection models. To update, install over the p
 
 ## App updates
 
-Install Alpha 24 or later once by hand. Open **Subscriptions → App updates** and select **Auto-update on unmetered networks**. Allow Android to install apps from LumaFold when prompted. Return to the app and keep it open during the download. Installation closes the app. Android may still require confirmation.
+Select **Update** beside **Menu** in the library. **Check now** checks GitHub immediately. Starting with Alpha 26, Android schedules background checks every six hours when connected. Battery limits and network availability can delay checks. Allow notifications to get a system alert for a new version. A highlighted Update button also appears in the library.
 
-By default LumaFold asks before downloading. It checks GitHub Latest when you open or return to the library or subscriptions, at most once every six hours after a successful check. **Check now** bypasses the wait. **Manual only** disables automatic checks. No checks run while the app is closed.
+Checks are always on. Downloads require confirmation by default. To opt into automatic installation attempts on unmetered networks, choose **Auto-update on unmetered networks**. Keep the app open while downloading. Android may request confirmation. Installation closes the app.
 
 ## Family controls
 
@@ -47,7 +47,7 @@ By default LumaFold asks before downloading. It checks GitHub Latest when you op
 | ![Playback controls with Family access](docs/screenshots/Row17.png) | ![Category settings and filter levels](docs/screenshots/Levels19.png) |
 
 - **Automatic skip** uses known scene intervals when the movie and timing match.
-- **On-device scanning** can cover the picture and mute audio. Look-ahead samples up to eight seconds ahead on supported, buffered movies and episodes. It can use extra data.
+- **On-device scanning** can cover the picture and mute audio. An opaque, heavily blurred color field hides detail. Short gaps of up to 350 ms stay covered to reduce flicker. Look-ahead samples up to eight seconds ahead on supported, buffered movies and episodes. It can use extra data.
 - **Manual corrections** let you mark a start and end, choose an action and save it for next time. Share custom intervals through JSON.
 
 > **Partial coverage only.** A scene can be missed or appear before protection starts. “No timestamps” means no timed data was found. “Scan unavailable” means visual detection is unavailable. Neither indicates that a title is safe.
