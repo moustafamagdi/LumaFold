@@ -21,6 +21,7 @@ class Entry: androidx.activity.ComponentActivity(){
         setOnClickListener{action()}
     })
  }
+ private val updates by lazy { AppUpdates(this) }
  private var autoOpen=true
  private val accounts by lazy { Subscriptions(this) }
  override fun onCreate(state:Bundle?){
@@ -38,7 +39,7 @@ class Entry: androidx.activity.ComponentActivity(){
         val launch=autoOpen
         autoOpen=false
         if(current!=null && accounts.all().none { it.second==current })runCatching { accounts.save(current) }
-        if(launch && current!=null)library() else render(current)
+        if(launch && current!=null)library() else { render(current); updates.resume() }
     }
  }
  private fun library()=startActivity(Intent(this,MainActivity::class.java))
@@ -73,6 +74,7 @@ class Entry: androidx.activity.ComponentActivity(){
                 }.show()
         }
     }
+    row("App updates"){updates.settings()}
     row("More tools"){
         AlertDialog.Builder(this).setTitle("Tools").setItems(arrayOf("Local M3U playlist","Open video","HTTPS stream","Family report","Scene lab")){_,i->
             when(i){

@@ -52,6 +52,13 @@ import nl.vanvrouwerff.iptv.ui.wizard.WelcomeScreen
 
 class MainActivity : ComponentActivity() {
 
+    private val updates by lazy { AppUpdates(this) }
+
+    override fun onResume() {
+        super.onResume()
+        updates.resume()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {

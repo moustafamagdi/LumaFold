@@ -1,4 +1,10 @@
-# LumaFold • Android prototype • 16 December 2026
+# LumaFold • Android prototype • 17 December 2026
+
+## In-app updates • Alpha 24
+
+Subscriptions → App updates checks GitHub Latest. Manual only disables automatic checks. Ask is the default. Auto attempts installation over unmetered networks after opt-in and Android source approval. Checks run on library or subscription screen resume after six hours, never from the player or a background service. Failed checks do not block playback. Keep the screen open during installation. Android may require confirmation. The latest public release must follow v0.1.0-alpha.N with N equal to versionCode. Keep all four APK names and sign with the same key. Publish only once GitHub reports SHA-256 digests. The app rejects unrelated packages, signer mismatches, version mismatches and downgrades.
+
+138 unit tests passed and one was skipped. Both release builds passed. All four APKs matched the previous signing certificate, model assets and corresponding native libraries. An Android 16 emulator running an internal updater preview opened Android source settings and successfully checked the live Alpha 23 release. Physical ARM and TV update prompts remain unverified.
 
 ## Earlier visual blocking • Alpha 23
 

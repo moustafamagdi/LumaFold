@@ -11,6 +11,9 @@
         android:name="android.hardware.touchscreen"
         android:required="false" />
 
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+
     <application
         android:name=".IptvApp"
         android:allowBackup="false"
@@ -41,7 +44,9 @@
             android:screenOrientation="landscape"
             android:theme="@style/Theme.Iptv.Player" />
 
-    <activity android:name=".MainActivity" android:exported="false" android:screenOrientation="landscape"/></application>
+        <receiver android:name=".UpdateResult" android:exported="false" />
+        <activity android:name=".MainActivity" android:exported="false" android:screenOrientation="landscape"/>
+    </application>
 
 </manifest>
 

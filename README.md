@@ -14,7 +14,7 @@ Watch live channels, movies and series from your own Xtream or M3U subscription.
 
 ## Download
 
-**Android 10+**　·　[Alpha 23 release notes](https://github.com/moustafamagdi/LumaFold/releases/latest)　·　[Verify your download](https://github.com/moustafamagdi/LumaFold/releases/latest/download/SHA256SUMS.txt)
+**Android 10+**　·　[Latest release notes](https://github.com/moustafamagdi/LumaFold/releases/latest)　·　[Verify your download](https://github.com/moustafamagdi/LumaFold/releases/latest/download/SHA256SUMS.txt)
 
 Install **one** APK. The dual ARM version covers both 32-bit and 64-bit Android, including TV boxes with a 64-bit processor running a 32-bit OS.
 
@@ -33,6 +33,12 @@ All four builds include the same detection models. To update, install over the p
 2. Pick a movie or episode. Tap **Family**, or show the controls and press **↑** then **OK** on the remote.
 3. Open **Filter categories** to choose what to filter. Check **AI diagnostics** for scan activity. If scanning is unavailable on your TV, try **Video output → TV mode**.
 4. To edit your account, select **LumaFold ▾** or press Back from the library. The app reopens your last library on launch.
+
+## App updates
+
+Install Alpha 24 or later once by hand. Open **Subscriptions → App updates** and select **Auto-update on unmetered networks**. Allow Android to install apps from LumaFold when prompted. Return to the app and keep it open during the download. Installation closes the app. Android may still require confirmation.
+
+By default LumaFold asks before downloading. It checks GitHub Latest when you open or return to the library or subscriptions, at most once every six hours after a successful check. **Check now** bypasses the wait. **Manual only** disables automatic checks. No checks run while the app is closed.
 
 ## Family controls
 

@@ -31,8 +31,8 @@ android {
             require(providers.gradleProperty("perAbi").orNull != "true") { "Use either armOnly or perAbi" }
             ndk { abiFilters += setOf("armeabi-v7a", "arm64-v8a") }
         }
-        versionCode = 23
-        versionName = "0.1.0-alpha.23"
+        versionCode = 24
+        versionName = "0.1.0-alpha.24"
 
         buildConfigField("String", "TMDB_BEARER_TOKEN", "\"$tmdbBearerToken\"")
     }
