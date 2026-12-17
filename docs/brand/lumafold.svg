@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 295" width="1200" height="295" role="img" aria-label="LumaFold — Family controls for your IPTV">
+  <defs>
+    <linearGradient id="sky" x2="1" y2=".25"><stop stop-color="#090f20"/><stop offset="1" stop-color="#1e295f"/></linearGradient>
+    <linearGradient id="play" x2=".8" y2="1"><stop stop-color="#baffef"/><stop offset="1" stop-color="#43d6c4"/></linearGradient>
+    <clipPath id="card"><rect width="1200" height="295" rx="26"/></clipPath>
+  </defs>
+  <g clip-path="url(#card)">
+    <rect width="1200" height="295" fill="url(#sky)"/>
+    <g fill="none" stroke="#73e5d9" stroke-opacity=".16" stroke-width="2">
+      <circle cx="938" cy="130" r="100"/>
+      <circle cx="938" cy="130" r="135"/>
+      <circle cx="938" cy="130" r="170"/>
+      <circle cx="938" cy="130" r="205"/>
+      <circle cx="938" cy="130" r="240"/>
+      <circle cx="938" cy="130" r="275"/>
+    </g>
+    <g font-family="Arial, Helvetica, sans-serif">
+      <text x="67" y="66" fill="#aac1ea" font-size="19" font-weight="bold" letter-spacing="3">ANDROID TV  /  GOOGLE TV  /  MOBILE</text>
+      <text x="62" y="162" fill="white" font-size="92" letter-spacing="-4" font-weight="bold">Luma<tspan fill="#70e6d0">Fold</tspan></text>
+      <text x="67" y="225" fill="#dee9ff" font-size="34">Family controls for your IPTV</text>
+    </g>
+    <path fill="url(#play)" d="M895 61 Q895 46 910 54 L1021 119 Q1038 130 1021 141 L910 206 Q895 214 895 199Z"/>
+    <path fill="#239daa" d="M895 130 L957 179 L910 206 Q895 214 895 199Z"/>
+    <g stroke-linecap="round" stroke-width="9">
+      <path stroke="#4a5686" d="M725 242H1140"/>
+      <path stroke="#70e6d0" d="M725 242H883"/>
+      <path stroke="#ffbb73" d="M935 242H962M1073 242H1085"/>
+      <path stroke="#a89bff" d="M989 242H1037"/>
+    </g>
+    <circle cx="883" cy="242" r="11" fill="white"/>
+  </g>
+</svg>
