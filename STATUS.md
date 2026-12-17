@@ -6,6 +6,10 @@ Subscriptions → App updates checks GitHub Latest. Manual only disables automat
 
 138 unit tests passed and one was skipped. Both release builds passed. All four APKs matched the previous signing certificate, model assets and corresponding native libraries. An Android 16 emulator running an internal updater preview opened Android source settings and successfully checked the live Alpha 23 release. Physical ARM and TV update prompts remain unverified.
 
+### Live upgrade smoke test
+
+An Android 16 x86_64 emulator used an internal versionCode 23 preview containing the updater. The original public Alpha 23 needs a manual upgrade. After granting source approval in Android settings, Check now found [Alpha 24 on GitHub](docs/screenshots/UpdateAvailable24.png) and picked the universal APK. The emulator reported a metered cellular connection, so the user approved the download and [Android requested installation confirmation](docs/screenshots/AndroidConfirm24.png). After confirmation, dumpsys reported versionCode 24 and installerPackageName org.lumafold.family. The synthetic library reopened, [the auto-update preference persisted](docs/screenshots/UpdateSettings24.png) and Check now reported the latest version. Silent installation on unmetered networks and physical ARM devices remains unverified.
+
 ## Earlier visual blocking • Alpha 23
 
 When Look-ahead is enabled, seekable supported VOD can request a frame up to eight seconds ahead within buffered media. A positive sample schedules black video and mute from three seconds before its timestamp through 1.5 seconds after it. Near or late results apply immediately if still relevant. Temporary extraction failures now retry with increasing delay and leave queued blocks intact. Current scanning covers gaps. Manual seeks clear pending predictions. Previously saved preferences remain unchanged.
